@@ -5,9 +5,9 @@ import * as builder from '../../util/springFilterUtils';
 
 const CacheDocumentFilterForm: React.FC = () => (
     <>
-        <GridFormField size={{ xs: 12, sm: 6, md: 2.5 }} name="carpeta" />
-        <GridFormField size={{ xs: 12, sm: 6, md: 3.5 }} name="identificador" />
-        <GridFormField size={{ xs: 12, sm: 6, md: 2.5 }} name="caducat" />
+        <GridFormField size={{ xs: 12, sm: 6, md: 3 }} name="carpeta" />
+        <GridFormField size={{ xs: 12, sm: 6, md: 4 }} name="identificador" />
+        <GridFormField size={{ xs: 12, sm: 6, md: 2 }} name="caducat" />
     </>
 );
 

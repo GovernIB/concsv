@@ -14,6 +14,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +38,9 @@ import es.caib.concsv.logic.intf.model.DocumentInfo;
  */
 public class CacheHelperTest {
 
-	private static final String UUID = "8eaef09d-5dbf-416a-86cf-211c5bbe6b4f";
+	private static final int KB = 1024;
+	private static final int MB = 1024 * KB;
+	private static final String UUID ="8eaef09d-5dbf-416a-86cf-211c5bbe6b4f";
 	private static final String CSV = "b4e15fbae8e26dadba7e2cfd480e33ea89e83bf3cf737ea5d8223bfa8b627178";
 
 	private Path fitxersPath;
@@ -50,6 +53,9 @@ public class CacheHelperTest {
 		cacheHelper.setFitxersPath(fitxersPath.toString());
 		// 0 = sense expiració, els tests no depenen del temps
 		cacheHelper.setCacheTtlMinuts(0);
+		// 0 = sense límits de mida, cada test que els prova els fixa
+		cacheHelper.setCacheMidaMaximaMb(0);
+		cacheHelper.setCacheMidaDocumentMaximaMb(0);
 	}
 
 	@After
@@ -147,6 +153,164 @@ public class CacheHelperTest {
 		cacheHelper.setInfo(CSV, false, null);
 
 		assertFalse(cacheHelper.getInfo(CSV, false).isPresent());
+	}
+
+	// ---- Límit de mida per document ----
+
+	@Test
+	public void testSetContentNoDesaUnDocumentPerSobreDelLimitPerDocument() throws IOException {
+		cacheHelper.setCacheMidaDocumentMaximaMb(1);
+
+		cacheHelper.setContent(CSV, CacheHelper.CacheType.ORIGINAL, null, documentAmbBytes(2 * MB));
+
+		assertFalse(cacheHelper.getContent(CSV, CacheHelper.CacheType.ORIGINAL, null).isPresent());
+		assertTrue("No s'havia de crear cap fitxer", fitxersDeLaCache().isEmpty());
+	}
+
+	@Test
+	public void testSetContentDesaUnDocumentPerSotaDelLimitPerDocument() throws IOException {
+		cacheHelper.setCacheMidaDocumentMaximaMb(1);
+
+		cacheHelper.setContent(CSV, CacheHelper.CacheType.ORIGINAL, null, documentAmbBytes(MB / 2));
+
+		assertTrue(cacheHelper.getContent(CSV, CacheHelper.CacheType.ORIGINAL, null).isPresent());
+	}
+
+	@Test
+	public void testSetContentSenseLimitPerDocumentDesaQualsevolMida() throws IOException {
+		// el límit és 0 (veure setUp)
+		cacheHelper.setContent(CSV, CacheHelper.CacheType.IMPRIMIBLE, "ca", documentAmbBytes(3 * MB));
+
+		assertTrue(cacheHelper.getContent(CSV, CacheHelper.CacheType.IMPRIMIBLE, "ca").isPresent());
+	}
+
+	// ---- Límit de mida total (neteja) ----
+
+	@Test
+	public void testCleanExpiredEsborraElsMesAntigsFinsQuedarPerSotaDelLimitTotal() throws IOException {
+		cacheHelper.setCacheMidaMaximaMb(1);
+		Path a = desaFitxer("a", 400 * KB, 4);
+		Path b = desaFitxer("b", 400 * KB, 3);
+		Path c = desaFitxer("c", 400 * KB, 2);
+		Path d = desaFitxer("d", 400 * KB, 1);
+
+		int eliminats = cacheHelper.cleanExpired();
+
+		// 4 x 400 KB = 1,6 MB: en esborrar els dos més antics en queden 800 KB, per sota d'1 MB
+		assertEquals(2, eliminats);
+		assertFalse(Files.exists(a));
+		assertFalse(Files.exists(b));
+		assertTrue(Files.exists(c));
+		assertTrue(Files.exists(d));
+	}
+
+	/** El límit total s'aplica també sense TTL (TTL = 0 vol dir que no caduquen). */
+	@Test
+	public void testCleanExpiredAplicaElLimitTotalAmbTtlZero() throws IOException {
+		cacheHelper.setCacheTtlMinuts(0);
+		cacheHelper.setCacheMidaMaximaMb(1);
+		desaFitxer("a", 700 * KB, 2);
+		Path b = desaFitxer("b", 700 * KB, 1);
+
+		assertEquals(1, cacheHelper.cleanExpired());
+
+		assertEquals(List.of(b), fitxersDeLaCache());
+	}
+
+	@Test
+	public void testCleanExpiredNoEsborraResSiElTotalEstaPerSotaDelLimit() throws IOException {
+		cacheHelper.setCacheMidaMaximaMb(1);
+		desaFitxer("a", 300 * KB, 2);
+		desaFitxer("b", 300 * KB, 1);
+
+		assertEquals(0, cacheHelper.cleanExpired());
+
+		assertEquals(2, fitxersDeLaCache().size());
+	}
+
+	@Test
+	public void testCleanExpiredSenseLimitNiTtlNoEsborraRes() throws IOException {
+		// TTL i límit total a 0 (veure setUp)
+		desaFitxer("a", 3 * MB, 100);
+
+		assertEquals(0, cacheHelper.cleanExpired());
+
+		assertEquals(1, fitxersDeLaCache().size());
+	}
+
+	/** Primer cauen els caducats; només si encara se supera el límit s'esborren els més antics. */
+	@Test
+	public void testCleanExpiredEsborraPrimerElsCaducatsINoElsAltresSiAixoBasta() throws IOException {
+		cacheHelper.setCacheTtlMinuts(60);
+		cacheHelper.setCacheMidaMaximaMb(1);
+		Path caducat = desaFitxerFaMinuts("caducat", 600 * KB, 120);
+		Path b = desaFitxerFaMinuts("b", 300 * KB, 50);
+		Path c = desaFitxerFaMinuts("c", 300 * KB, 40);
+		Path d = desaFitxerFaMinuts("d", 300 * KB, 30);
+
+		// Total 1,5 MB; sense el caducat en queden 900 KB, per sota del límit
+		assertEquals(1, cacheHelper.cleanExpired());
+
+		assertFalse(Files.exists(caducat));
+		assertTrue(Files.exists(b));
+		assertTrue(Files.exists(c));
+		assertTrue(Files.exists(d));
+	}
+
+	@Test
+	public void testCleanExpiredEsborraCaducatsIAdemesElsMesAntigsSiEncaraSeSupera() throws IOException {
+		cacheHelper.setCacheTtlMinuts(60);
+		cacheHelper.setCacheMidaMaximaMb(1);
+		Path caducat = desaFitxerFaMinuts("caducat", 100 * KB, 120);
+		Path b = desaFitxerFaMinuts("b", 500 * KB, 50);
+		Path c = desaFitxerFaMinuts("c", 500 * KB, 40);
+		Path d = desaFitxerFaMinuts("d", 500 * KB, 30);
+
+		// Sense el caducat en queden 1,5 MB: s'ha d'esborrar encara el més antic (b)
+		assertEquals(2, cacheHelper.cleanExpired());
+
+		assertFalse(Files.exists(caducat));
+		assertFalse(Files.exists(b));
+		assertTrue(Files.exists(c));
+		assertTrue(Files.exists(d));
+	}
+
+	@Test
+	public void testCleanExpiredSenseCarpetaDeCacheNoFaRes() throws IOException {
+		cacheHelper.setCacheMidaMaximaMb(1);
+
+		assertEquals(0, cacheHelper.cleanExpired());
+	}
+
+	private DocumentContent documentAmbBytes(int mida) {
+		DocumentContent documentContent = new DocumentContent();
+		documentContent.setContent(new byte[mida]);
+		documentContent.setMimeType("application/pdf");
+		return documentContent;
+	}
+
+	/** Crea un fitxer de la cache (el contingut no s'interpreta a la neteja) modificat fa {@code hores} hores. */
+	private Path desaFitxer(String nom, int mida, int hores) throws IOException {
+		return desaFitxerFaMinuts(nom, mida, hores * 60);
+	}
+
+	private Path desaFitxerFaMinuts(String nom, int mida, int minuts) throws IOException {
+		Path fitxer = fitxersPath.resolve("cache").resolve("ORIGINAL").resolve(nom);
+		Files.createDirectories(fitxer.getParent());
+		Files.write(fitxer, new byte[mida]);
+		Files.setLastModifiedTime(fitxer, FileTime.fromMillis(System.currentTimeMillis() - minuts * 60_000L));
+		return fitxer;
+	}
+
+	private List<Path> fitxersDeLaCache() throws IOException {
+		if (!Files.exists(fitxersPath)) {
+			return List.of();
+		}
+		try (Stream<Path> paths = Files.walk(fitxersPath)) {
+			return paths
+				.filter(Files::isRegularFile)
+				.collect(Collectors.toList());
+		}
 	}
 
 	private DocumentInfo documentInfoDeProva() {

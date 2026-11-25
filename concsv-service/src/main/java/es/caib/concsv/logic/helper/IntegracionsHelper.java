@@ -20,6 +20,7 @@ import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.comanda.ms.salut.helper.SalutComponentsHelper;
 import es.caib.comanda.ms.salut.helper.SalutComponentsHelper.InformeSalutComponents;
 import es.caib.comanda.ms.salut.helper.components.MonitorComponentsMemoria;
+import es.caib.concsv.logic.intf.exception.DocumentNotExistException;
 import es.caib.concsv.logic.intf.model.IntegracioAccioEstatEnum;
 import es.caib.concsv.logic.intf.model.IntegracioAccioTipusEnum;
 import es.caib.concsv.logic.intf.model.IntegracioCodiEnum;
@@ -34,6 +35,10 @@ public class IntegracionsHelper {
 	private SalutComponentsHelper subsistemes = null;
 	/** Instància pel monitor d'integracions. */
 	private MonitorComponentsMemoria monitor = null;
+	/** Fragment del missatge d'una excepció de la custòdia antiga quan el document no hi és. */
+	private static final String CUSTODIA_NO_TROBAT = "es.caib.signatura.error.ReservaNotFoundException";
+	/** Text de la fila del monitor quan el document no s'ha trobat. */
+	static final String MISSATGE_NO_TROBAT = "Document no trobat";
 	/** Escriptor del monitor d'integracions del backoffice (null als tests unitaris). */
 	@Inject
 	private MonitorIntegracioHelper monitorIntegracioHelper;
@@ -69,9 +74,11 @@ public class IntegracionsHelper {
 	 * Registra una petició a una integració: per a Comanda (comptadors en memòria) i per al monitor
 	 * d'integracions del backoffice (una fila a la taula, escrita en segon pla).
 	 * <p>
-	 * Si arriba una excepció la petició és un error; si no, és correcta. Qui crida decideix si una
-	 * excepció és d'integració: per no registrar res (p. ex. quan no s'ha fet cap crida remota)
-	 * simplement no s'ha de cridar aquest mètode.
+	 * Si no arriba cap excepció la petició és correcta. Si l'excepció indica que el document no existeix
+	 * ({@link #esDocumentNoTrobat(Throwable)}) és un warning: la integració ha respost bé, així que no
+	 * compta com a error. Qualsevol altra excepció és un error. Qui crida decideix si una excepció és
+	 * d'integració: per no registrar res (p. ex. quan no s'ha fet cap crida remota) simplement no s'ha
+	 * de cridar aquest mètode.
 	 *
 	 * @param app integració cridada.
 	 * @param startTime instant d'inici de la crida (ms).
@@ -86,6 +93,8 @@ public class IntegracionsHelper {
 		long durada = System.currentTimeMillis() - startTime;
 		if (ex == null) {
 			addSuccessOperation(app, durada, descripcio, endpoint, parametres);
+		} else if (esDocumentNoTrobat(ex)) {
+			addWarningOperation(app, durada, descripcio, endpoint, parametres);
 		} else {
 			addErrorOperation(app, durada, descripcio, endpoint, parametres, ex);
 		}
@@ -107,6 +116,45 @@ public class IntegracionsHelper {
 				tempsResposta(duradaMs).
 				estat(IntegracioAccioEstatEnum.OK).
 				build());
+	}
+
+	/**
+	 * Registra una petició en què la integració ha respost correctament però el document no existeix.
+	 * <p>
+	 * Per a Comanda compta com a correcta (el servei funciona; només s'ha demanat un document que no hi
+	 * és), amb la seva durada. Al monitor es desa com a {@link IntegracioAccioEstatEnum#WARNING}, sense
+	 * traça ni missatge d'excepció: l'identificador del document és als paràmetres.
+	 **/
+	public void addWarningOperation(IntegracioApp app, long duradaMs, String descripcio, String endpoint,
+			Map<String, String> parametres) {
+		this.monitor.registraExit(app.getCodi(), duradaMs);
+		encua(MonitorIntegracioHelper.Registre.builder().
+				data(new Date()).
+				codi(codiMonitor(app)).
+				descripcio(descripcio).
+				endpoint(endpoint).
+				parametres(parametres).
+				tipus(IntegracioAccioTipusEnum.ENVIAMENT).
+				tempsResposta(duradaMs).
+				estat(IntegracioAccioEstatEnum.WARNING).
+				errorDescripcio(MISSATGE_NO_TROBAT).
+				build());
+	}
+
+	/**
+	 * Indica si una excepció vol dir que el document no existeix: un {@link DocumentNotExistException}
+	 * (Arxiu) o un error de la custòdia antiga amb {@code ReservaNotFoundException} al missatge (el
+	 * mateix criteri que fa servir {@code OldSaveKeepingService}).
+	 **/
+	static boolean esDocumentNoTrobat(Throwable ex) {
+		if (ex == null) {
+			return false;
+		}
+		if (ex instanceof DocumentNotExistException) {
+			return true;
+		}
+		String missatge = ex.getMessage();
+		return missatge != null && missatge.contains(CUSTODIA_NO_TROBAT);
 	}
 
 	/**

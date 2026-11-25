@@ -15,12 +15,13 @@ import { IntegracioEstat } from './IntegracioEstat';
 const columns: MuiDataGridColDef[] = [
     {
         field: 'data',
-        flex: 0.6,
+        flex: 0.5,
+        minWidth: 160,
         valueFormatter: (value: string) => (value ? formatDate(value, 'DD/MM/YYYY HH:mm:ss') : ''),
     },
     { field: 'descripcio', flex: 1.5 },
     { field: 'tipus', flex: 0.5 },
-    { field: 'endpoint', flex: 1 },
+    { field: 'endpoint', flex: 1.5 },
     {
         field: 'tempsResposta',
         flex: 0.5,
@@ -29,10 +30,11 @@ const columns: MuiDataGridColDef[] = [
     {
         field: 'estat',
         flex: 0.4,
+        minWidth: 110,
         renderCell: (params: any) => (
             <IntegracioEstat
                 value={params?.row?.estat}
-                excepcioMessage={params?.row?.excepcioMessage}
+                excepcioMessage={params?.row?.excepcioMessage ?? params?.row?.errorDescripcio}
             />
         ),
     },

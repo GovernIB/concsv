@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Recaptcha from 'react-google-recaptcha';
 import { BasePage, useAppContext, envVar } from '@programari-limit/base-react';
-import { envVars } from '../main';
+import { envVars } from '../util/env';
 import AvisosAlert from '../components/AvisosAlert';
 import { useTitolPagina } from '../components/TitolPagina';
 

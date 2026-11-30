@@ -17,7 +17,7 @@ import {
     envVar
 } from '@programari-limit/base-react';
 import Preview from '../components/Preview';
-import { envVars } from '../main';
+import { envVars } from '../util/env';
 import { Alert } from '@mui/material';
 import AvisosAlert from '../components/AvisosAlert';
 import { useTitolPagina } from '../components/TitolPagina';

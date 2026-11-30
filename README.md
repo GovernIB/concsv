@@ -73,6 +73,10 @@ es.caib.concsv.plugins.validatesignature.afirmacxf.debug=VALIDATESIGNATURE_AFIRM
 es.caib.concsv.plugins.documentconverter.openoffice.host=DOCUMENTCONVERTER_HOST
 es.caib.concsv.plugins.documentconverter.openoffice.port=DOCUMENTCONVERTER_PORT
 
+# URL de l'API del front públic. Recomanat: deixar-la buida ("es.caib.concsv.front.api.url=") perquè l'SPA
+# cridi l'API al mateix host de la pàgina (<host>/concsvfront/api). Amb un altre host, el front en depèn
+# encara que l'usuari hi hagi entrat per un altre, i Chrome pot bloquejar la petició si un resol a una IP
+# pública i l'altre a una de privada (Local Network Access, ticket 106019309).
 es.caib.concsv.front.api.url=FRONT_API_URL
 es.caib.concsv.front.recaptcha.enabled=FRONT_RECAPTCHA_ENABLED
 es.caib.concsv.front.recaptcha.sitekey=FRONT_RECAPTCHA_SITE_KEY

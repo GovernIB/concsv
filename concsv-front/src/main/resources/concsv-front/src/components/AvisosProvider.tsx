@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { envVar } from '@programari-limit/base-react';
-import { envVars } from '../main';
+import { getApiUrl } from '../util/env';
 import { AvisosContext, getAvisNivell, type Avis, type AvisNivell, type AvisosState } from './AvisosContext';
 
 type AvisosResponse = {
@@ -29,8 +28,8 @@ export const AvisosProvider: React.FC<React.PropsWithChildren> = ({ children }) 
 
     const carrega = React.useCallback(async (signal?: AbortSignal) => {
         try {
-            const baseUrl = envVar('VITE_API_URL', envVars) || '/api';
-            const response = await fetch(`${baseUrl}/avisos/actius?lang=${language}`, { signal });
+            // La mateixa URL que la resta de l'SPA: amb la propietat buida, el host de la pàgina
+            const response = await fetch(`${getApiUrl()}/avisos/actius?lang=${language}`, { signal });
             if (!response.ok) {
                 return;
             }

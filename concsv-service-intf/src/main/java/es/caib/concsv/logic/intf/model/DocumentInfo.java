@@ -41,6 +41,13 @@ public class DocumentInfo implements Serializable {
 	 * {@code imprimible.exclusio}. El calcula el {@code HashService} a cada consulta.
 	 */
 	private Boolean imprimibleExclos;
+	/**
+	 * Informació d'un document de la custòdia antiga obtinguda per descarregar-ne l'original, sense validar
+	 * les firmes a @firma (#25): els signants són els del XML de custòdia i no hi ha les dades del PDF
+	 * (dates de signatura, portafoli, adjunts...). No serveix per mostrar el document ni per generar-ne la
+	 * còpia imprimible, i per això {@code HashService.checkHash} no la fa servir si la troba a la memòria cau.
+	 */
+	private Boolean senseValidacioFirmes;
     private String eniDocumentId;
     private String eniOrgan;
 
@@ -79,6 +86,7 @@ public class DocumentInfo implements Serializable {
                 + ", isHasPassword=" + hasPassword + ", isMalformatted=" + malformatted
                 + ", portafoli=" + portafoli + ", fitxersAdjunts=" + fitxersAdjunts
                 + ", imprimibleExclos=" + imprimibleExclos
+                + ", senseValidacioFirmes=" + senseValidacioFirmes
                 + ", eniDocumentId=" + eniDocumentId + ", eniOrgan=" + eniOrgan
 				+ ", eniDocumentType=" + eniDocumentType + ", eniOrigin=" + eniOrigin + ", eniNtiVersion="
 				+ eniNtiVersion + ", eniSignType=" + eniSignType + ", eniElaborationStatus=" + eniElaborationStatus

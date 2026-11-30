@@ -56,6 +56,11 @@ public class OldSaveKeepingService implements OldSaveKeepingServiceInterface {
 
     @PermitAll
     public DocumentInfo checkHash(String hash) throws GenericServiceException, DuplicatedHashException {
+    	return checkHash(hash, true);
+    }
+
+    @PermitAll
+    public DocumentInfo checkHash(String hash, boolean validarFirmes) throws GenericServiceException, DuplicatedHashException {
 		long t0 = System.currentTimeMillis();
 		Throwable error = null;
         try {
@@ -144,6 +149,12 @@ public class OldSaveKeepingService implements OldSaveKeepingServiceInterface {
             String downloadUrl = queryUrl + documentInfo.getHash();
             documentInfo.setDownloadUrl(downloadUrl);
 
+            if (!validarFirmes) {
+            	// Descàrrega de l'original (#25): no cal validar les firmes. Així no es crida @firma ni es
+            	// descarrega el PDF dues vegades de la custòdia (aquí per validar-lo i després per servir-lo).
+            	documentInfo.setSenseValidacioFirmes(true);
+            	return documentInfo;
+            }
             byte[] pdfSource = getDocument(hash).getContent();
             try {
                 ValidacioFirmaUtils validacio = new ValidacioFirmaUtils("hash:" + hash, integracionsHelper, configValues);

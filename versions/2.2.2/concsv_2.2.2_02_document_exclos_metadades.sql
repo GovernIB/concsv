@@ -1,4 +1,4 @@
--- ConCSV 2.2.1: dades del document dels documents exclosos (nom, data de captura, CSV/UUID resolts...).
+-- ConCSV 2.2.2: dades del document dels documents exclosos (nom, data de captura, CSV/UUID resolts...).
 -- Les columnes són opcionals, excepte ESTAT_ACTUALITZACIO: les files existents queden amb l'estat PENDENT.
 ALTER TABLE CSV_DOCUMENT_EXCLOS ADD (
   NOM_DOCUMENT             VARCHAR2(512 CHAR),

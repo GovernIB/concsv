@@ -160,7 +160,8 @@ public class FrontResource {
 					.entity("Descàrrega de l'original no permesa")
 					.build();
 			}
-			DocumentInfo documentInfo = hashService.checkHash(csv);
+			// Per a l'original no cal validar les firmes a @firma (#25)
+			DocumentInfo documentInfo = hashService.checkHashOriginal(csv);
 			if (documentInfo == null) {
 				return Response.status(Response.Status.NO_CONTENT).build();
 			}

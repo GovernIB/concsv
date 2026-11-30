@@ -38,6 +38,9 @@ es.caib.concsv.consult.newDigitalArchive=DIGITAL_ARCHIVE_ACTIVE
 
 es.caib.concsv.performance=PERFORMANCE_ACTIVE
 es.caib.concsv.cache.ttl.minuts=CACHE_TTL_MINUTS
+# Mida màxima de la memòria cau en MB, total i per document (per defecte 1024 i 50; 0 = sense límit)
+es.caib.concsv.cache.mida.maxima.mb=CACHE_MIDA_MAXIMA_MB
+es.caib.concsv.cache.mida.document.maxima.mb=CACHE_MIDA_DOCUMENT_MAXIMA_MB
 
 es.caib.concsv.query.url=http://APP_HOST/concsvfront/view.xhtml?hash=
 

@@ -106,12 +106,30 @@ public class HashService implements HashServiceInterface {
 
 	@PermitAll
 	public DocumentInfo checkHash(final String hash) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException {
+		return consultaHash(hash, true);
+	}
+
+	@PermitAll
+	@Override
+	public DocumentInfo checkHashOriginal(final String hash) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException {
+		return consultaHash(hash, false);
+	}
+
+	/**
+	 * Consulta un document per CSV: primer a la memòria cau, després a l'Arxiu i, si no hi és, a la custòdia antiga.
+	 * @param validarFirmes si és {@code false} (descàrrega de l'original, #25), d'un document de la custòdia antiga
+	 *        no se'n validen les firmes a @firma. Aquesta informació també es desa a la memòria cau, perquè les
+	 *        descàrregues repetides de l'original no tornin a consultar la custòdia, però una consulta que
+	 *        necessita les firmes ({@code validarFirmes} a {@code true}) no la fa servir.
+	 */
+	private DocumentInfo consultaHash(final String hash, final boolean validarFirmes) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException {
 		Boolean hasError = true;
 		long t0 = System.currentTimeMillis();
 		try {
 			Optional<DocumentInfo> documentInfoCache = Optional.empty();
 			if (isCacheActiva()) {
-				documentInfoCache = cacheHelper.getInfo(hash, false);
+				documentInfoCache = cacheHelper.getInfo(hash, false)
+					.filter(info -> !validarFirmes || !Boolean.TRUE.equals(info.getSenseValidacioFirmes()));
 			}
 			if (documentInfoCache.isPresent()) {
 				hasError = false;
@@ -151,7 +169,7 @@ public class HashService implements HashServiceInterface {
 				boolean isError = false;
 				long t00 = System.currentTimeMillis();
 				try {
-					documentInfoOldSaveKeeping = oldSaveKeepingService.checkHash(hash);
+					documentInfoOldSaveKeeping = oldSaveKeepingService.checkHash(hash, validarFirmes);
 					if (documentInfoOldSaveKeeping == null
 						|| !documentInfoOldSaveKeeping.getCorrectSafeKeeping())
 					{
@@ -965,6 +983,10 @@ public class HashService implements HashServiceInterface {
 
 	public void setConfigValues(ConfigValues configValues) {
 		this.configValues = configValues;
+	}
+
+	public void setCacheHelper(CacheHelper cacheHelper) {
+		this.cacheHelper = cacheHelper;
 	}
 
 	boolean isFirmaValida(DocumentInfo documentInfo) {

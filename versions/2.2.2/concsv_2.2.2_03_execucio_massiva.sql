@@ -1,4 +1,4 @@
--- ConCSV 2.2.1: execucions massives (accions que s'executen en segon pla).
+-- ConCSV 2.2.2: execucions massives (accions que s'executen en segon pla).
 -- Equivalents a IPA_EXECUCIO_MASSIVA i IPA_MASSIVA_CONTINGUT de RIPEA, amb els camps que es fan servir.
 
 CREATE TABLE CSV_EXECUCIO_MASSIVA

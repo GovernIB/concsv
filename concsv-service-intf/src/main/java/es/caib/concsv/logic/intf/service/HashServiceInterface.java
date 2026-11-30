@@ -14,6 +14,12 @@ import java.util.Map.Entry;
 public interface HashServiceInterface {
 
 	DocumentInfo checkHash(String hash) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException;
+	/**
+	 * Com {@link #checkHash(String)}, però només per descarregar l'original (#25): d'un document de la custòdia
+	 * antiga no se'n validen les firmes a @firma ni se'n descarrega el PDF per validar-lo. La informació
+	 * retornada no serveix per mostrar els signants ni per generar la còpia imprimible.
+	 */
+	DocumentInfo checkHashOriginal(String hash) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException;
 	DocumentInfo checkHashFromUUID(String uuid) throws DuplicatedHashException, DocumentNotExistException, GenericServiceException;
 	DocumentContent getDocument(DocumentInfo documentInfo, Boolean packedFile) throws GenericServiceException, IOException;
 	DocumentContent getPrintableDocument(DocumentInfo documentInfo, String lang) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException, IOException;

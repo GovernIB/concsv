@@ -155,6 +155,7 @@ public class HashServiceTest {
 		OldSaveKeepingServiceInterface oldSaveKeepingServiceMock = Mockito.mock(OldSaveKeepingServiceInterface.class);
 
 		Mockito.when(oldSaveKeepingServiceMock.checkHash(Mockito.anyString())).thenReturn(docInfo);
+		Mockito.when(oldSaveKeepingServiceMock.checkHash(Mockito.anyString(), Mockito.anyBoolean())).thenReturn(docInfo);
 		Mockito.when(oldSaveKeepingServiceMock.getDocument(Mockito.anyString())).thenReturn(dc);
 		return oldSaveKeepingServiceMock;
 	}

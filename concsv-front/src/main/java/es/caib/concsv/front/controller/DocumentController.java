@@ -117,7 +117,8 @@ public class DocumentController {
 		@RequestParam(name = "preview", required = false) final boolean preview) throws GenericServiceException, DuplicatedHashException, DocumentNotExistException, IOException {
 		return ejecutarYRegistrar(EnviamentTipus.ORIGINAL.name(), () -> {
 			log.debug("Descarregant document original (csv=" + csv + ")");
-			DocumentInfo documentInfo = hashService.checkHash(csv);
+			// Per a l'original no cal validar les firmes a @firma (#25)
+			DocumentInfo documentInfo = hashService.checkHashOriginal(csv);
 			if (documentInfo != null) {
 				DocumentContent content = hashService.getDocument(documentInfo, true);
 				return writeDocumentContentToResponse(content, !preview);

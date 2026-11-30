@@ -92,6 +92,27 @@ public class MonitorIntegracioHelperTest {
 	}
 
 	@Test
+	public void unWarningEsDesaAmbElTextCurtISenseTraca() throws Exception {
+		helper.encua(Registre.builder().
+				data(new Date()).
+				codi(IntegracioCodiEnum.ARXIU).
+				descripcio("Cerca de document per CSV").
+				parametres(Map.of("csv", "abc")).
+				tipus(IntegracioAccioTipusEnum.ENVIAMENT).
+				tempsResposta(7).
+				estat(IntegracioAccioEstatEnum.WARNING).
+				errorDescripcio("Document no trobat").
+				build());
+
+		helper.flush();
+
+		verify(statement).setString(8, "WARNING");
+		verify(statement).setString(9, "Document no trobat");
+		verify(statement).setNull(10, Types.VARCHAR);
+		verify(statement).setNull(11, Types.CLOB);
+	}
+
+	@Test
 	public void elsParametresEsDesenComAJson() throws Exception {
 		helper.encua(registre(IntegracioAccioEstatEnum.OK));
 

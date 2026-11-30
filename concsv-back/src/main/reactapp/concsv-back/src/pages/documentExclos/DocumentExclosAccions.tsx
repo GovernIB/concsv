@@ -12,20 +12,20 @@ const RESOURCE_NAME = 'documentExclosResource';
 const INFORME_EXPORTAR = 'EXPORTAR';
 const ACCIO_IMPORTAR = 'IMPORTAR';
 const ACCIO_ELIMINAR_MASSIU = 'ELIMINAR_MASSIU';
+const ACCIO_ACTUALITZAR = 'ACTUALITZAR';
+const ACCIO_ACTUALITZAR_MASSIU = 'ACTUALITZAR_MASSIU';
 
 /** Resultat de l'acció IMPORTAR (DocumentExclosResource.ResultatImportacio). */
 type ResultatImportacio = { afegits?: number; jaExistents?: number; descartats?: number };
+/** Resultat de l'acció ACTUALITZAR (DocumentExclosResource.ResultatActualitzacio). */
+type ResultatActualitzacio = { actualitzats?: number; noTrobats?: number; errors?: number };
+/** Resultat de l'acció ACTUALITZAR_MASSIU (DocumentExclosResource.ResultatActualitzacioMassiva). */
+type ResultatActualitzacioMassiva = { execucioId?: number | null; total?: number; omesos?: number };
 type ErrorApi = { description?: string; message?: string };
 
 type AccionsFila = NonNullable<MuiDataGridProps['rowAdditionalActions']>;
 type ElementsToolbar = NonNullable<MuiDataGridProps['toolbarElementsWithPositions']>;
 
-/**
- * Accions del llistat de documents exclosos:
- *  - de fila: modificar i esborrar;
- *  - massives (files seleccionades): esborrar en bloc, amb confirmació;
- *  - de barra d'eines: descarregar i carregar el fitxer `documents-exclosos.txt`.
- */
 export const useDocumentExclosAccions = (
     refresh: () => void
 ): {
@@ -51,6 +51,67 @@ export const useDocumentExclosAccions = (
             'error'
         );
 
+    // --- Actualització de les dades del document ---------------------------------------------
+    const actualitzaFila = (id: unknown) => {
+        if (!apiIsReady) {
+            return;
+        }
+        apiArtifactAction(id, { code: ACCIO_ACTUALITZAR })
+            .then((resultat: unknown) => {
+                refresh();
+                const { noTrobats = 0, errors = 0 } = (resultat ?? {}) as ResultatActualitzacio;
+                if (errors > 0) {
+                    temporalMessageShow(null, t('page.documentsExclosos.accio.actualitzaFilaError'), 'error');
+                } else if (noTrobats > 0) {
+                    temporalMessageShow(null, t('page.documentsExclosos.accio.actualitzaFilaNoTrobat'), 'warning');
+                } else {
+                    temporalMessageShow(null, t('page.documentsExclosos.accio.actualitzaFilaOk'), 'success');
+                }
+            })
+            .catch(mostraError);
+    };
+
+    /**
+     * Crea una execució massiva amb tota la selecció: el servidor ho fa en segon pla i la petició torna a l'acte, de
+     * manera que el missatge només avisa que s'ha posat en marxa (info, no èxit: encara no s'ha actualitzat res).
+     * El seguiment és a la pantalla d'execucions massives.
+     */
+    const programaActualitzacio = (ids: unknown[]) => {
+        apiArtifactAction(undefined, { code: ACCIO_ACTUALITZAR_MASSIU, data: { ids } })
+            .then((resultat: unknown) => {
+                const { execucioId, total = 0, omesos = 0 } = (resultat ?? {}) as ResultatActualitzacioMassiva;
+                temporalMessageShow(
+                    null,
+                    execucioId
+                        ? t(
+                              omesos > 0
+                                  ? 'page.documentsExclosos.accio.actualitzaMassivaSegonPlaOmesos'
+                                  : 'page.documentsExclosos.accio.actualitzaMassivaSegonPla',
+                              { total, omesos }
+                          )
+                        : t('page.documentsExclosos.accio.actualitzaMassivaSenseElements', { omesos }),
+                    execucioId ? 'info' : 'warning'
+                );
+            })
+            .catch(mostraError);
+    };
+
+    const actualitzaSeleccio = (ids: unknown[]) => {
+        if (!apiIsReady || !ids?.length) {
+            return;
+        }
+        messageDialogShow(
+            t('page.documentsExclosos.accio.actualitza'),
+            t('page.documentsExclosos.accio.confirmarActualitzacio', { count: ids.length }),
+            confirmDialogButtons,
+            { maxWidth: 'sm', fullWidth: true }
+        ).then((confirmat: unknown) => {
+            if (confirmat) {
+                programaActualitzacio(ids);
+            }
+        });
+    };
+
     // --- Accions de fila ---------------------------------------------------------------------
     const accions: AccionsFila = [
         {
@@ -59,6 +120,13 @@ export const useDocumentExclosAccions = (
             showInMenu: true,
             rowLink: 'update',
             clickShowUpdateDialog: true,
+        },
+        {
+            label: t('page.documentsExclosos.accio.actualitza'),
+            icon: icons.sincronitza,
+            showInMenu: true,
+            action: ACCIO_ACTUALITZAR,
+            onClick: (id: unknown) => actualitzaFila(id),
         },
         {
             label: t('page.documentsExclosos.accio.esborrar'),
@@ -97,6 +165,12 @@ export const useDocumentExclosAccions = (
     };
 
     const accionsMassives: MassiveActionProps[] = [
+        {
+            label: t('page.documentsExclosos.accio.actualitza'),
+            icon: icons.sincronitza,
+            showInMenu: true,
+            onClick: actualitzaSeleccio,
+        },
         {
             label: t('page.documentsExclosos.accio.esborrar'),
             icon: icons.esborra,

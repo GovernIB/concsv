@@ -115,6 +115,7 @@ public class ConsultesConfigBdTest {
 
 		long lectures = mockingDetails(configValues).getInvocations().stream()
 				.filter(inv -> inv.getMethod().getName().equals("getLong"))
+				.filter(inv -> PropertyConfig.PROP_CACHE_TTL_MINUTS.equals(inv.getArguments()[0]))
 				.count();
 		assertTrue(
 				String.format("Netejar una memòria cau de %d fitxers ha llegit %d vegades %s; s'esperava 1",

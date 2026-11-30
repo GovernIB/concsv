@@ -34,6 +34,8 @@ export const useIntegracioDetail = () => {
 
     const parametres = Object.entries(row?.parametres ?? {});
     const isError = row?.estat === 'ERROR';
+    // El warning (document no trobat) només duu el text curt: ni missatge d'excepció ni traça.
+    const isWarning = row?.estat === 'WARNING';
 
     const dialog = (
         <MuiDialog
@@ -82,14 +84,16 @@ export const useIntegracioDetail = () => {
                             </Box>
                         )}
                     </DetailCardContent>
-                    {isError && (
+                    {(isError || isWarning) && (
                         <>
                             <DetailCardContent title={t('page.integracio.detail.errorDescripcio')} {...INLINE} hiddenIfEmpty>
                                 {row?.errorDescripcio}
                             </DetailCardContent>
-                            <DetailCardContent title={t('page.integracio.detail.excepcioMessage')} {...INLINE} hiddenIfEmpty>
-                                {row?.excepcioMessage}
-                            </DetailCardContent>
+                            {isError && (
+                                <DetailCardContent title={t('page.integracio.detail.excepcioMessage')} {...INLINE} hiddenIfEmpty>
+                                    {row?.excepcioMessage}
+                                </DetailCardContent>
+                            )}
                         </>
                     )}
                 </DetailCard>

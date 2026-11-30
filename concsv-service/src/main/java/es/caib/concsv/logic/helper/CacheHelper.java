@@ -12,16 +12,19 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import javax.inject.Inject;
 
 /**
@@ -36,7 +39,8 @@ import javax.inject.Inject;
  *   <li>Separació per tipus de recurs ({@link CacheType})</li>
  *   <li>Expiració automàtica basada en TTL configurat en hores</li>
  *   <li>Sliding expiration (renovació del TTL en cada accés)</li>
- *   <li>Neteja manual de fitxers expirats</li>
+ *   <li>Neteja de fitxers expirats i dels més antics quan se supera la mida total màxima</li>
+ *   <li>Mida màxima per document (un document més gran no es desa)</li>
  * </ul>
  *
  * <p>El TTL es defineix en hores i es basa en el {@code lastModifiedTime}
@@ -55,6 +59,14 @@ public class CacheHelper {
 	 */
 	private String fitxersPath;
 	private Long cacheTtlMinuts;
+	private Long cacheMidaMaximaMb;
+	private Long cacheMidaDocumentMaximaMb;
+
+	/** Mida màxima total de la cache en MB per defecte (propietat {@code cache.mida.maxima.mb}). */
+	static final long MIDA_MAXIMA_MB_PER_DEFECTE = 1024L;
+	/** Mida màxima d'un document a la cache en MB per defecte (propietat {@code cache.mida.document.maxima.mb}). */
+	static final long MIDA_DOCUMENT_MAXIMA_MB_PER_DEFECTE = 50L;
+	private static final long BYTES_PER_MB = 1024L * 1024L;
 
 	@Inject
 	private ConfigValues configValues;
@@ -105,6 +117,14 @@ public class CacheHelper {
 	 * @throws IOException si hi ha errors escrivint al sistema de fitxers
 	 */
 	public void setContent(String id, CacheType type, String lang, DocumentContent documentContent) throws IOException {
+		// Un document per sobre del límit per document no es desa: es serveix igualment, però sense cache.
+		long midaMaximaDocument = getCacheMidaDocumentMaximaBytes();
+		byte[] contingut = documentContent != null ? documentContent.getContent() : null;
+		if (midaMaximaDocument > 0 && contingut != null && contingut.length > midaMaximaDocument) {
+			log.info("El document \"{}\" ({} bytes) supera la mida màxima per document de la memòria cau ({} bytes): no es desa.",
+				id, contingut.length, midaMaximaDocument);
+			return;
+		}
 		Path file = resolveContentPath(id, type, lang);
 		Files.createDirectories(file.getParent());
 		try (ObjectOutputStream oos = new ObjectOutputStream(Files.newOutputStream(file))) {
@@ -113,38 +133,90 @@ public class CacheHelper {
 	}
 
 	/**
-	 * Elimina tots els fitxers de cache expirats.
-	 * <p>Recorr recursivament la carpeta de cache i elimina fitxers
-	 * que han superat el TTL configurat.</p>
-	 * @return nombre de fitxers eliminats
+	 * Neteja la cache: elimina els fitxers expirats i, si el total supera la mida màxima, els més antics.
+	 * <p>Recorr recursivament la carpeta de cache una sola vegada (mida i data de cada fitxer venen
+	 * dels atributs del recorregut, sense accessos addicionals al disc) i:</p>
+	 * <ol>
+	 *   <li>Si hi ha TTL, elimina els fitxers que l'han superat.</li>
+	 *   <li>Si hi ha mida màxima total i els fitxers restants la superen (independentment del TTL),
+	 *   elimina els més antics (darrera modificació, que en llegir es renova: el que fa més temps que
+	 *   no es consulta) tants com calgui fins quedar per sota del límit.</li>
+	 * </ol>
+	 * @return nombre de fitxers eliminats (expirats més eliminats per mida)
 	 * @throws IOException si hi ha errors accedint al sistema de fitxers
 	 */
 	public int cleanExpired() throws IOException {
-		int removed = 0;
-		// El TTL es llegeix un sol cop: abans es llegia dues vegades per fitxer i, amb milers de
-		// fitxers, la neteja no acabava dins el minut (WFLYEJB0043).
+		// Els límits es llegeixen un sol cop: abans el TTL es llegia dues vegades per fitxer i, amb
+		// milers de fitxers, la neteja no acabava dins el minut (WFLYEJB0043).
 		long ttlMinuts = getCacheTtlMinuts();
-		if (ttlMinuts == 0) {
-			return removed;
+		long midaMaxima = getCacheMidaMaximaBytes();
+		if (ttlMinuts <= 0 && midaMaxima <= 0) {
+			return 0;
 		}
 		Path root = resolveCacheRoot();
 		if (!Files.exists(root)) {
-			return removed;
+			return 0;
 		}
-		List<Path> files;
-		try (Stream<Path> paths = Files.walk(root)) {
-			files = paths
-				.filter(Files::isRegularFile)
-				.collect(Collectors.toList());
+		List<FitxerCache> fitxers = new ArrayList<>();
+		Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+			@Override
+			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+				if (attrs.isRegularFile()) {
+					fitxers.add(new FitxerCache(file, attrs.size(), attrs.lastModifiedTime().toMillis()));
+				}
+				return FileVisitResult.CONTINUE;
+			}
+			@Override
+			public FileVisitResult visitFileFailed(Path file, IOException ex) {
+				// Un fitxer que desapareix durant el recorregut no ha d'aturar la neteja
+				return FileVisitResult.CONTINUE;
+			}
+		});
+		long total = 0;
+		for (FitxerCache fitxer: fitxers) {
+			total += fitxer.mida;
 		}
-		for (Path file: files) {
-			long ts = Files.getLastModifiedTime(file).toMillis();
-			if (isExpired(ts, ttlMinuts)) {
-				Files.deleteIfExists(file);
+		int removed = 0;
+		List<FitxerCache> restants = new ArrayList<>();
+		for (FitxerCache fitxer: fitxers) {
+			if (ttlMinuts > 0 && isExpired(fitxer.modificat, ttlMinuts) && deleteQuietly(fitxer.path)) {
+				total -= fitxer.mida;
 				removed++;
+			} else {
+				restants.add(fitxer);
 			}
 		}
+		if (midaMaxima > 0 && total > midaMaxima) {
+			long totalAbans = total;
+			int removedPerMida = 0;
+			restants.sort(Comparator.comparingLong(fitxer -> fitxer.modificat));
+			for (FitxerCache fitxer: restants) {
+				if (total <= midaMaxima) {
+					break;
+				}
+				if (deleteQuietly(fitxer.path)) {
+					total -= fitxer.mida;
+					removedPerMida++;
+				}
+			}
+			removed += removedPerMida;
+			log.info("La memòria cau superava la mida màxima ({} bytes): s'han eliminat {} fitxers antics, de {} a {} bytes.",
+				midaMaxima, removedPerMida, totalAbans, total);
+		}
 		return removed;
+	}
+
+	/** Fitxer de la cache amb les dades que necessita la neteja. */
+	private static class FitxerCache {
+		private final Path path;
+		private final long mida;
+		private final long modificat;
+
+		FitxerCache(Path path, long mida, long modificat) {
+			this.path = path;
+			this.mida = mida;
+			this.modificat = modificat;
+		}
 	}
 
 	/**
@@ -186,12 +258,17 @@ public class CacheHelper {
 		}
 	}
 
-	/** Elimina un fitxer de la cache sense propagar els errors. */
-	private void deleteQuietly(Path file) {
+	/**
+	 * Elimina un fitxer de la cache sense propagar els errors.
+	 * @return {@code true} si el fitxer ja no hi és (l'ha eliminat o ja no existia), {@code false} si no s'ha pogut eliminar
+	 */
+	private boolean deleteQuietly(Path file) {
 		try {
 			Files.deleteIfExists(file);
+			return true;
 		} catch (Exception ex) {
 			log.warn("No s'ha pogut eliminar el fitxer de cache \"{}\": {}", file, ex.toString());
+			return false;
 		}
 	}
 
@@ -235,6 +312,20 @@ public class CacheHelper {
 		return cacheTtlMinuts != null ? cacheTtlMinuts : configValues.getLong(PropertyConfig.PROP_CACHE_TTL_MINUTS, 30L);
 	}
 
+	/** Mida màxima total de la cache en bytes (propietat {@code cache.mida.maxima.mb}, 1024 MB per defecte); 0 = sense límit. */
+	private long getCacheMidaMaximaBytes() {
+		long mb = cacheMidaMaximaMb != null ? cacheMidaMaximaMb :
+			configValues.getLong(PropertyConfig.PROP_CACHE_MIDA_MAXIMA_MB, MIDA_MAXIMA_MB_PER_DEFECTE);
+		return mb > 0 ? mb * BYTES_PER_MB : 0;
+	}
+
+	/** Mida màxima d'un document a la cache en bytes (propietat {@code cache.mida.document.maxima.mb}, 50 MB per defecte); 0 = sense límit. */
+	private long getCacheMidaDocumentMaximaBytes() {
+		long mb = cacheMidaDocumentMaximaMb != null ? cacheMidaDocumentMaximaMb :
+			configValues.getLong(PropertyConfig.PROP_CACHE_MIDA_DOCUMENT_MAXIMA_MB, MIDA_DOCUMENT_MAXIMA_MB_PER_DEFECTE);
+		return mb > 0 ? mb * BYTES_PER_MB : 0;
+	}
+
 	private static boolean isExpired(long timestamp, long ttlMinuts) {
 		if (ttlMinuts == 0) return false;
 		return (System.currentTimeMillis() - timestamp) > Duration.ofMinutes(ttlMinuts).toMillis();
@@ -257,6 +348,14 @@ public class CacheHelper {
 
 	public void setCacheTtlMinuts(long cacheTtlMinuts) {
 		this.cacheTtlMinuts = cacheTtlMinuts;
+	}
+
+	public void setCacheMidaMaximaMb(long cacheMidaMaximaMb) {
+		this.cacheMidaMaximaMb = cacheMidaMaximaMb;
+	}
+
+	public void setCacheMidaDocumentMaximaMb(long cacheMidaDocumentMaximaMb) {
+		this.cacheMidaDocumentMaximaMb = cacheMidaDocumentMaximaMb;
 	}
 
 	@Getter

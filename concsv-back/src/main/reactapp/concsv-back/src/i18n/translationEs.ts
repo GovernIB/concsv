@@ -49,6 +49,7 @@ const translationEs = {
             propietats: 'Propiedades de configuración',
             integracions: 'Monitor de integraciones',
             cacheDocuments: 'Caché de documentos',
+            execucionsMassives: 'Ejecuciones masivas',
         },
     },
     page: {
@@ -183,26 +184,20 @@ const translationEs = {
         cacheDocuments: {
             title: 'Caché de documentos',
             descripcio: {
-                intro: 'Desde esta pantalla se puede borrar la caché de documentos del servidor. Cada botón borra los ficheros de una de las carpetas de la caché, y el último las borra todas:',
+                intro: 'Documentos que hay en la memoria caché del servidor, con la última vez que se han consultado y la fecha en que expirarán. Para borrarlos, filtradlos, seleccionadlos (el menú de acciones masivas permite seleccionarlo todo) y usad la acción Borrar. Las carpetas de la caché son:',
                 imprimible: 'PDF imprimible con los márgenes, por UUID o CSV e idioma.',
                 info: 'Información del documento recuperada del Archivo y de los firmantes validados con Afirma, para que no haya que volver a consultar el Archivo.',
                 original: 'Documento original recuperado del Archivo.',
                 final: 'Los documentos que se vuelvan a consultar se obtendrán de nuevo del origen.',
             },
+            grid: {
+                senseExpiracio: 'No expira',
+                caducada: 'caducado',
+            },
             accio: {
-                esborrarCarpeta: 'Borrar {{carpeta}}',
-                esborrarTotes: 'Borrar todos los documentos',
-                refrescar: 'Refresca el número de documentos',
-                confirmCarpeta:
-                    'Confirmad que queréis borrar los documentos de la caché que hay en la carpeta {{carpeta}}. Esta acció no se puede deshacer.',
-                confirmRecompte: 'Documentos que se borrarán: {{count}}.',
-                recompteCarregant: 'Consultando el número de documentos...',
-                recompteError: 'No se ha podido consultar el número de documentos.',
-                ruta: 'Ruta: {{ruta}}',
-                confirmTotes:
-                    'Confirmad que queréis borrar la caché de documentos, es decir, todos los documentos de las carpetas IMPRIMIBLE, INFO y ORIGINAL. Las carpetas no se borran, solo su contenido.',
-                confirmRecompteTotes:
-                    'Documentos que se borrarán: {{count}} (INFO: {{info}}, ORIGINAL: {{original}}, IMPRIMIBLE: {{imprimible}}).',
+                esborrar: 'Borrar',
+                confirmarEsborrat:
+                    'Confirmad que queréis borrar {{count}} documentos de la caché. Esta acción no se puede deshacer.',
                 ok: 'Ficheros borrados: {{esborrats}}',
                 okAmbErrors:
                     'Ficheros borrados: {{esborrats}}. Ficheros que no se han podido borrar: {{errors}}. Consultad el log del servidor.',
@@ -235,14 +230,33 @@ const translationEs = {
         },
         documentsExclosos: {
             grid: {
-                title: 'Fichero de documentos excluidos para la descarga del original',
+                title: 'Documentos excluidos para la descarga del original',
+                obreEnllac: 'Abrir',
             },
             form: {
                 resourceTitle: 'documento excluido',
             },
+            estat: {
+                PENDENT: 'Pendiente',
+                OK: 'Consultado',
+                NO_TROBAT: 'No encontrado',
+                ERROR: 'Error',
+            },
             accio: {
                 nova: 'Nueva entrada',
                 modificar: 'Modifica',
+                actualitza: 'Actualiza datos',
+                actualitzaFilaOk: 'Datos del documento actualizados',
+                actualitzaFilaNoTrobat: 'El documento no se ha encontrado: consulte el motivo en el estado',
+                actualitzaFilaError: 'No se ha podido consultar el documento: consulte el motivo en el estado',
+                confirmarActualitzacio:
+                    'Se volverán a consultar los datos de {{count}} documentos seleccionados. La actualización se ejecutará en segundo plano. ¿Desea continuar?',
+                actualitzaMassivaSegonPla:
+                    'El proceso de actualización de {{total}} documentos se está ejecutando en segundo plano. Puede seguirlo en Ejecuciones masivas.',
+                actualitzaMassivaSegonPlaOmesos:
+                    'El proceso de actualización de {{total}} documentos se está ejecutando en segundo plano. Puede seguirlo en Ejecuciones masivas. {{omesos}} documentos seleccionados no se han incluido (repetidos, ya pendientes en otra ejecución o que ya no existen).',
+                actualitzaMassivaSenseElements:
+                    'No se ha creado ninguna actualización: todos los documentos seleccionados se han omitido ({{omesos}}), porque ya están pendientes en otra ejecución o ya no existen.',
                 esborrar: 'Borra',
                 descarrega: 'Descarga',
                 carrega: 'Carga',
@@ -295,6 +309,60 @@ const translationEs = {
                 copiaTraca: 'Copiar la traza',
                 mostraTraca: 'Mostrar la traza',
                 amagaTraca: 'Ocultar la traza',
+            },
+        },
+        execucionsMassives: {
+            grid: {
+                title: 'Ejecuciones masivas',
+                elements: 'Elementos',
+                progres: 'Progreso',
+                activaRefresc: 'Activa refresco cada 10s',
+                desactivaRefresc: 'Desactiva refresco cada 10s',
+            },
+            accio: {
+                detall: 'Detalle',
+                cancela: 'Cancela',
+                cancelaTitol: 'Cancela la ejecución',
+                confirmarCancelacio:
+                    '¿Seguro que desea cancelar la ejecución masiva {{id}}? Los elementos pendientes no se procesarán.',
+                cancelada: 'La ejecución masiva se ha cancelado',
+                cancelacioDemanada:
+                    'Se ha solicitado la cancelación: la ejecución se detendrá antes del siguiente elemento',
+                error: 'No se ha podido cancelar la ejecución',
+            },
+            estat: {
+                cancelant: 'Cancelando...',
+                cancelantTitol: 'Se ha solicitado la cancelación; la ejecución se detendrá antes del siguiente elemento',
+            },
+            detail: {
+                title: 'Detalle de la ejecución masiva',
+                tipus: 'Tipo',
+                estat: 'Estado',
+                dataInici: 'Fecha inicio',
+                dataFi: 'Fecha fin',
+                usuari: 'Usuario',
+                progresTitol: 'Progreso',
+                progres: '{{fets}} de {{total}}',
+            },
+            continguts: {
+                tipusElement: {
+                    DOCUMENT: 'Documento',
+                },
+                estat: {
+                    PENDENT: 'Pendiente',
+                    FINALITZAT: 'Finalizado',
+                    ERROR: 'Error',
+                    CANCELAT: 'Cancelado',
+                },
+            },
+            estatValor: {
+                PENDENT: 'Pendiente',
+                EN_CURS: 'En curso',
+                FINALITZADA: 'Finalizada',
+                CANCELADA: 'Cancelada',
+            },
+            tipusValor: {
+                ACTUALITZAR_DADES_DOCUMENTS_EXCLOSOS: 'Actualizar datos documentos excluidos',
             },
         },
         enConstruccio: {

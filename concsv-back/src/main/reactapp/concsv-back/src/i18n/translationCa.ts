@@ -49,6 +49,7 @@ const translationCa = {
             propietats: 'Propietats de configuració',
             integracions: "Monitor d'integracions",
             cacheDocuments: 'Cache de documents',
+            execucionsMassives: 'Execucions massives',
         },
     },
     page: {
@@ -183,26 +184,20 @@ const translationCa = {
         cacheDocuments: {
             title: 'Cache de documents',
             descripcio: {
-                intro: "Des d'aquesta pantalla es pot esborrar la cache de documents del servidor. Cada botó esborra els fitxers d'una de les carpetes de la cache, i el darrer les esborra totes:",
+                intro: "Documents que hi ha a la memòria cau del servidor, amb la darrera vegada que s'han consultat i la data en què expiraran. Per esborrar-ne, filtrau-los, seleccionau-los (el menú d'accions massives permet seleccionar-ho tot) i feis servir l'acció Esborra. Les carpetes de la cache són:",
                 imprimible: 'PDF imprimible amb els marges, per UUID o CSV i idioma.',
                 info: "Informació del document recuperada de l'Arxiu i dels signants validats amb Afirma, perquè no s'hagi de tornar a consultar l'Arxiu.",
                 original: "Document original recuperat de l'Arxiu.",
                 final: "Els documents que es tornin a consultar s'obtindran de nou de l'origen.",
             },
+            grid: {
+                senseExpiracio: 'No expira',
+                caducada: 'caducat',
+            },
             accio: {
-                esborrarCarpeta: 'Esborra {{carpeta}}',
-                esborrarTotes: 'Esborra tots els documents',
-                refrescar: 'Refresca el nombre de documents',
-                confirmCarpeta:
-                    "Confirmau que voleu esborrar els documents de la cache que hi ha a la carpeta {{carpeta}}. Aquesa acció no es pot desfer.",
-                confirmRecompte: "Documents que s'esborraran: {{count}}.",
-                recompteCarregant: 'Consultant el nombre de documents...',
-                recompteError: "No s'ha pogut consultar el nombre de documents.",
-                ruta: 'Ruta: {{ruta}}',
-                confirmTotes:
-                    "Confirmau que voleu esborrar la cache de documents, és a dir, tots els documents de les carpetes IMPRIMIBLE, INFO i ORIGINAL. Les carpetes no s'esborren, només el seu contingut.",
-                confirmRecompteTotes:
-                    "Documents que s'esborraran: {{count}} (INFO: {{info}}, ORIGINAL: {{original}}, IMPRIMIBLE: {{imprimible}}).",
+                esborrar: 'Esborra',
+                confirmarEsborrat:
+                    "Confirmau que voleu esborrar {{count}} documents de la cache. Aquesta acció no es pot desfer.",
                 ok: 'Fitxers esborrats: {{esborrats}}',
                 okAmbErrors:
                     "Fitxers esborrats: {{esborrats}}. Fitxers que no s'han pogut esborrar: {{errors}}. Consultau el log del servidor.",
@@ -235,14 +230,33 @@ const translationCa = {
         },
         documentsExclosos: {
             grid: {
-                title: "Fitxer de documents exclosos per la descàrrega d'original",
+                title: "Documents exclosos per la descàrrega d'original",
+                obreEnllac: 'Obre',
             },
             form: {
                 resourceTitle: 'document exclòs',
             },
+            estat: {
+                PENDENT: 'Pendent',
+                OK: 'Consultat',
+                NO_TROBAT: 'No trobat',
+                ERROR: 'Error',
+            },
             accio: {
                 nova: 'Nova entrada',
                 modificar: 'Modifica',
+                actualitza: 'Actualitza dades',
+                actualitzaFilaOk: 'Dades del document actualitzades',
+                actualitzaFilaNoTrobat: "El document no s'ha trobat: consulteu el motiu a l'estat",
+                actualitzaFilaError: "No s'ha pogut consultar el document: consulteu el motiu a l'estat",
+                confirmarActualitzacio:
+                    "Es tornaran a consultar les dades de {{count}} documents seleccionats. L'actualització s'executarà en segon pla. Voleu continuar?",
+                actualitzaMassivaSegonPla:
+                    "El procés d'actualització de {{total}} documents s'està executant en segon pla. Podeu seguir-lo a Execucions massives.",
+                actualitzaMassivaSegonPlaOmesos:
+                    "El procés d'actualització de {{total}} documents s'està executant en segon pla. Podeu seguir-lo a Execucions massives. {{omesos}} documents seleccionats no s'han inclòs (repetits, ja pendents en una altra execució o que ja no existeixen).",
+                actualitzaMassivaSenseElements:
+                    "No s'ha creat cap actualització: tots els documents seleccionats s'han omès ({{omesos}}), perquè ja són pendents en una altra execució o ja no existeixen.",
                 esborrar: 'Esborra',
                 descarrega: 'Descarrega',
                 carrega: 'Carrega',
@@ -295,6 +309,60 @@ const translationCa = {
                 copiaTraca: 'Copia la traça',
                 mostraTraca: 'Mostra la traça',
                 amagaTraca: 'Amaga la traça',
+            },
+        },
+        execucionsMassives: {
+            grid: {
+                title: 'Execucions massives',
+                elements: 'Elements',
+                progres: 'Progrés',
+                activaRefresc: 'Activa refresc cada 10s',
+                desactivaRefresc: 'Desactiva refresc cada 10s',
+            },
+            accio: {
+                detall: 'Detall',
+                cancela: 'Cancel·la',
+                cancelaTitol: "Cancel·la l'execució",
+                confirmarCancelacio:
+                    "Segur que voleu cancel·lar l'execució massiva {{id}}? Els elements pendents no es processaran.",
+                cancelada: "L'execució massiva s'ha cancel·lat",
+                cancelacioDemanada:
+                    "S'ha demanat la cancel·lació: l'execució s'aturarà abans de l'element següent",
+                error: "No s'ha pogut cancel·lar l'execució",
+            },
+            estat: {
+                cancelant: 'Cancel·lant...',
+                cancelantTitol: "S'ha demanat la cancel·lació; l'execució s'aturarà abans de l'element següent",
+            },
+            detail: {
+                title: "Detall de l'execució massiva",
+                tipus: 'Tipus',
+                estat: 'Estat',
+                dataInici: 'Data inici',
+                dataFi: 'Data fi',
+                usuari: 'Usuari',
+                progresTitol: 'Progrés',
+                progres: '{{fets}} de {{total}}',
+            },
+            continguts: {
+                tipusElement: {
+                    DOCUMENT: 'Document',
+                },
+                estat: {
+                    PENDENT: 'Pendent',
+                    FINALITZAT: 'Finalitzat',
+                    ERROR: 'Error',
+                    CANCELAT: 'Cancel·lat',
+                },
+            },
+            estatValor: {
+                PENDENT: 'Pendent',
+                EN_CURS: 'En curs',
+                FINALITZADA: 'Finalitzada',
+                CANCELADA: 'Cancel·lada',
+            },
+            tipusValor: {
+                ACTUALITZAR_DADES_DOCUMENTS_EXCLOSOS: 'Actualitzar dades documents exclosos',
             },
         },
         enConstruccio: {

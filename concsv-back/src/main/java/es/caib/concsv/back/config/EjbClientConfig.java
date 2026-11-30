@@ -5,10 +5,13 @@ import es.caib.concsv.logic.intf.base.service.ResourceApiService;
 import es.caib.concsv.logic.intf.config.BaseConfig;
 import es.caib.concsv.logic.intf.resourceservice.AvisResourceService;
 import es.caib.concsv.logic.intf.resourceservice.ConfigGroupResourceService;
+import es.caib.concsv.logic.intf.resourceservice.CacheDocumentResourceService;
 import es.caib.concsv.logic.intf.resourceservice.ConfigResourceService;
 import es.caib.concsv.logic.intf.resourceservice.ConfigTypeResourceService;
 import es.caib.concsv.logic.intf.resourceservice.DocumentExclosResourceService;
 import es.caib.concsv.logic.intf.resourceservice.EntitatResourceService;
+import es.caib.concsv.logic.intf.resourceservice.ExecucioMassivaContingutResourceService;
+import es.caib.concsv.logic.intf.resourceservice.ExecucioMassivaResourceService;
 import es.caib.concsv.logic.intf.resourceservice.MonitorIntegracioResourceService;
 import es.caib.concsv.logic.intf.resourceservice.UsuariResourceService;
 import lombok.extern.slf4j.Slf4j;
@@ -93,6 +96,24 @@ public class EjbClientConfig {
 	@ConditionalOnWarDeployment
 	public LocalStatelessSessionProxyFactoryBean monitorIntegracioResourceService() {
 		return getLocalEjbFactoyBean(MonitorIntegracioResourceService.class);
+	}
+
+	@Bean
+	@ConditionalOnWarDeployment
+	public LocalStatelessSessionProxyFactoryBean execucioMassivaResourceService() {
+		return getLocalEjbFactoyBean(ExecucioMassivaResourceService.class);
+	}
+
+	@Bean
+	@ConditionalOnWarDeployment
+	public LocalStatelessSessionProxyFactoryBean execucioMassivaContingutResourceService() {
+		return getLocalEjbFactoyBean(ExecucioMassivaContingutResourceService.class);
+	}
+
+	@Bean
+	@ConditionalOnWarDeployment
+	public LocalStatelessSessionProxyFactoryBean cacheDocumentResourceService() {
+		return getLocalEjbFactoyBean(CacheDocumentResourceService.class);
 	}
 
 	private LocalStatelessSessionProxyFactoryBean getLocalEjbFactoyBean(Class<?> serviceClass) {

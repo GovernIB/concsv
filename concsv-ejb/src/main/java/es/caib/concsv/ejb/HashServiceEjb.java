@@ -30,7 +30,7 @@ public class HashServiceEjb implements HashServiceInterface {
 	@Delegate
 	private HashServiceInterface delegate;
 
-	@Schedule(hour = "*", minute = "*")
+	@Schedule(hour = "*", minute = "*", persistent = false)
 	public void triggerCacheClearExpiredFiles() throws IOException {
 		delegate.cacheClearExpiredFiles();
 	}

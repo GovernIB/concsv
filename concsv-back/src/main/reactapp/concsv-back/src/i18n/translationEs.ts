@@ -170,6 +170,7 @@ const translationEs = {
         propietats: {
             title: 'Propiedades de configuración',
             empty: 'No hay propiedades',
+            noEditable: 'No editable: el valor se define en los ficheros de propiedades del servidor',
             accio: {
                 sync: {
                     label: 'Sincroniza con JBoss',

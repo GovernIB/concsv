@@ -6,6 +6,7 @@ import { FormField, MuiForm, useFormContext } from 'reactlib';
 import type { PropietatItem } from './PropietatsTypes';
 import { TIPUS_CREDENCIALS, getFieldFromItem } from './PropietatsUtils';
 import { TextHighlight } from './TextHighlight';
+import { CampNoEditable } from './CampNoEditable';
 import { icons } from '../../util/icons';
 
 type PropsListItemProps = {
@@ -16,7 +17,7 @@ type PropsListItemProps = {
  * Fila d'una propietat: descripció, camp de valor segons el tipus i les accions disponibles.
  *
  * - Les propietats del fitxer de propietats del servidor (`jbossProperty`) es mostren en només
- *   lectura, amb el valor efectiu.
+ *   lectura, amb el valor efectiu, fons gris i un cadenat (veure `CampNoEditable`).
  * - Els botons de desfer i desar només estan habilitats si el valor s'ha modificat.
  * - Si la base de dades no té valor, el camp mostra `alternativeValue` (el valor del fitxer del
  *   servidor, que és el que s'aplica) com a placeholder o, a les caselles, com a valor.
@@ -26,10 +27,27 @@ const PropsListItem: React.FC<PropsListItemProps> = ({ highlight }) => {
     const { data, apiRef, modified } = useFormContext();
     const item = data as PropietatItem;
 
-    const disabled = item.jbossProperty;
+    const readOnly = item.jbossProperty;
     const password = item.type.id === TIPUS_CREDENCIALS;
     const decimalScale = item.type.id === 'INT' ? 0 : undefined;
     const field = getFieldFromItem(item, t);
+
+    const camp = (
+        <FormField
+            field={field}
+            name={'value'}
+            value={field.value}
+            inline
+            decimalScale={decimalScale}
+            readOnly={readOnly}
+            componentProps={{
+                type: password ? 'password' : field.type,
+                autoComplete: password ? 'new-password' : undefined,
+                placeholder: item.alternativeValue || undefined,
+                helperText: <TextHighlight text={item.key} component="span" match={highlight} ignoreCase />,
+            }}
+        />
+    );
 
     const save = () => {
         apiRef.current?.save().catch(() => undefined);
@@ -46,24 +64,11 @@ const PropsListItem: React.FC<PropsListItemProps> = ({ highlight }) => {
                 <TextHighlight text={item.description} match={highlight} ignoreCase />
             </Grid>
             <Grid size={6.5}>
-                <FormField
-                    field={field}
-                    name={'value'}
-                    value={field.value}
-                    inline
-                    decimalScale={decimalScale}
-                    disabled={disabled}
-                    componentProps={{
-                        type: password ? 'password' : field.type,
-                        autoComplete: password ? 'new-password' : undefined,
-                        placeholder: item.alternativeValue || undefined,
-                        helperText: <TextHighlight text={item.key} component="span" match={highlight} ignoreCase />,
-                    }}
-                />
+                {readOnly ? <CampNoEditable motiu={t('page.propietats.noEditable')}>{camp}</CampNoEditable> : camp}
             </Grid>
             <Grid size={1}>
                 <Box sx={{ display: 'flex', justifyContent: 'end' }}>
-                    {!disabled && (
+                    {!readOnly && (
                         <>
                             <IconButton title={t('common.undo')} size="small" onClick={undo} disabled={!modified}>
                                 <Icon fontSize="small">{icons.desfes}</Icon>

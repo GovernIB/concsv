@@ -4,6 +4,7 @@ import es.caib.concsv.logic.base.service.BaseNoDatabaseMutableResourceService;
 import es.caib.concsv.logic.helper.CacheDocumentHelper;
 import es.caib.concsv.logic.intf.base.exception.ActionExecutionException;
 import es.caib.concsv.logic.intf.base.exception.AnswerRequiredException;
+import es.caib.concsv.logic.intf.model.CacheCarpeta;
 import es.caib.concsv.logic.intf.model.CacheDocumentResource;
 import es.caib.concsv.logic.intf.resourceservice.CacheDocumentResourceService;
 import es.caib.concsv.persist.base.entity.NoDatabaseResourceEntity;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -63,6 +65,19 @@ public class CacheDocumentResourceServiceImpl
 	@PostConstruct
 	public void init() {
 		register(CacheDocumentResource.ACTION_ESBORRAR_MASSIU_CODE, new EsborrarMassiuActionExecutor());
+		registerAccioCache(CacheDocumentResource.ACTION_ESBORRAR_CACHE_IMPRIMIBLE_CODE,
+				() -> cacheDocumentHelper.esborrarCarpetes(CacheCarpeta.IMPRIMIBLE));
+		registerAccioCache(CacheDocumentResource.ACTION_ESBORRAR_CACHE_INFO_CODE,
+				() -> cacheDocumentHelper.esborrarCarpetes(CacheCarpeta.INFO));
+		registerAccioCache(CacheDocumentResource.ACTION_ESBORRAR_CACHE_ORIGINAL_CODE,
+				() -> cacheDocumentHelper.esborrarCarpetes(CacheCarpeta.ORIGINAL));
+		registerAccioCache(CacheDocumentResource.ACTION_ESBORRAR_CACHE_TOTES_CODE,
+				() -> cacheDocumentHelper.esborrarCarpetes(CacheCarpeta.values()));
+		registerAccioCache(CacheDocumentResource.ACTION_COMPTAR_CACHE_CODE, cacheDocumentHelper::resum);
+	}
+
+	private void registerAccioCache(String code, Supplier<Serializable> accio) {
+		register(code, new CacheActionExecutor(accio));
 	}
 
 	@Override
@@ -121,6 +136,38 @@ public class CacheDocumentResourceServiceImpl
 				id(resource.getId()).
 				resource(resource).
 				build();
+	}
+
+	/** Acció sobre les carpetes senceres de la cache, sense formulari. */
+	@RequiredArgsConstructor
+	private static class CacheActionExecutor implements
+			ActionExecutor<NoDatabaseResourceEntity<CacheDocumentResource, String>, Serializable, Serializable> {
+
+		private final Supplier<Serializable> accio;
+
+		@Override
+		public void onChange(
+				Serializable id,
+				Serializable previous,
+				String fieldName,
+				Object fieldValue,
+				Map<String, AnswerRequiredException.AnswerValue> answers,
+				String[] previousFieldNames,
+				Serializable target) {
+		}
+
+		@Override
+		public Serializable exec(
+				String code,
+				NoDatabaseResourceEntity<CacheDocumentResource, String> entity,
+				Serializable params) throws ActionExecutionException {
+			try {
+				return accio.get();
+			} catch (RuntimeException ex) {
+				throw new ActionExecutionException(CacheDocumentResource.class, null, code, ex.getMessage(), ex);
+			}
+		}
+
 	}
 
 	/** Esborra les entrades seleccionades. */

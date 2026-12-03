@@ -1,11 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography } from '@mui/material';
+import { useGridApiRef } from '@mui/x-data-grid-pro';
 import { GridPage, type MuiDataGridColDef, useMuiDataGridApiRef } from 'reactlib';
 import ScreenFrame from '../../components/ScreenFrame';
 import StyledMuiGrid from '../../components/StyledMuiGrid';
 import { icons } from '../../util/icons';
 import { formatDate } from '../../util/dateUtils';
+import { toSelectionModel } from '../../util/selectionModelUtils';
+import CacheDocumentBotons from './CacheDocumentBotons';
 import CacheDocumentFilter from './CacheDocumentFilter';
 import { useCacheDocumentAccions } from './CacheDocumentAccions';
 
@@ -32,15 +35,27 @@ const sortModel = [{ field: 'darreraConsulta', sort: 'desc' as const }];
 
 /**
  * Cache de documents del servidor: llistat dels documents que hi ha a cada carpeta de la cache, amb la darrera
- * consulta i la data d'expiració. Es poden filtrar per carpeta i per UUID / CSV, i esborrar des de les accions
- * massives (amb "Selecciona-ho tot" s'esborra tot el que mostra el filtre).
+ * consulta i la data d'expiració. Es poden esborrar carpetes senceres amb els botons, o bé filtrar el llistat
+ * i esborrar des de les accions massives (amb "Selecciona-ho tot" s'esborra tot el que mostra el filtre).
  */
 export const CacheDocument: React.FC = () => {
     const { t } = useTranslation();
     const apiRef = useMuiDataGridApiRef();
     const [filtre, setFiltre] = React.useState<string>();
-    const refresh = () => apiRef.current?.refresh?.();
-    const { accionsMassives } = useCacheDocumentAccions(refresh);
+    const datagridApiRef = useGridApiRef();
+    // Canviar la versió fa que els botons tornin a comptar els documents: després d'esborrar des del llistat
+    // i en refrescar-lo.
+    const [versio, setVersio] = React.useState(0);
+    const recompta = () => setVersio((v) => v + 1);
+    // Les files esborrades no han de quedar seleccionades.
+    const refrescaDespresEsborrar = () => {
+        datagridApiRef.current?.setRowSelectionModel?.(toSelectionModel([]));
+        apiRef.current?.refresh?.();
+    };
+    const { accionsMassives } = useCacheDocumentAccions(() => {
+        refrescaDespresEsborrar();
+        recompta();
+    });
 
     const columns: MuiDataGridColDef[] = React.useMemo(
         () => [
@@ -89,7 +104,7 @@ export const CacheDocument: React.FC = () => {
             <ScreenFrame icon={icons.cacheDocument} title={t('page.cacheDocuments.title')}>
                 <Box sx={{ px: 1, pb: 1 }}>
                     <Typography color="text.secondary">{t('page.cacheDocuments.descripcio.intro')}</Typography>
-                    <Box component="ul" sx={{ color: 'text.secondary', my: 1, pl: 3 }}>
+                    <Box component="ul" sx={{ color: 'text.secondary', mt: 1, mb: 0, pl: 3 }}>
                         {CARPETES.map((carpeta) => (
                             <li key={carpeta}>
                                 <Typography component="span" color="text.primary" sx={{ fontWeight: 'bold' }}>
@@ -99,8 +114,8 @@ export const CacheDocument: React.FC = () => {
                             </li>
                         ))}
                     </Box>
-                    <Typography color="text.secondary">{t('page.cacheDocuments.descripcio.final')}</Typography>
                 </Box>
+                <CacheDocumentBotons versio={versio} onEsborrat={refrescaDespresEsborrar} />
                 <CacheDocumentFilter onSpringFilterChange={setFiltre} />
                 <StyledMuiGrid
                     toolbarHideCreate
@@ -109,12 +124,14 @@ export const CacheDocument: React.FC = () => {
                     rowHideDeleteButton
                     resourceName="cacheDocumentResource"
                     apiRef={apiRef}
+                    datagridApiRef={datagridApiRef}
                     columns={columns}
                     filter={filtre}
                     sortModel={sortModel}
                     paginationActive
                     selectionActive
                     toolbarMassiveActions={accionsMassives}
+                    onRefresh={recompta}
                 />
             </ScreenFrame>
         </GridPage>

@@ -198,6 +198,38 @@ public class CacheDocumentHelper {
 		return new CacheDocumentResource.ResultatEsborrat(esborrats, errors);
 	}
 
+	/** Nombre de fitxers de cada carpeta. Només els compta: no en llegeix el contingut. */
+	public CacheDocumentResource.ResumCache resum() {
+		return new CacheDocumentResource.ResumCache(
+				fitxers(CacheCarpeta.INFO).size(),
+				fitxers(CacheCarpeta.ORIGINAL).size(),
+				fitxers(CacheCarpeta.IMPRIMIBLE).size(),
+				resolArrel().toString());
+	}
+
+	/** Esborra tots els fitxers de les carpetes indicades. Les carpetes es mantenen. */
+	public CacheDocumentResource.ResultatEsborrat esborrarCarpetes(CacheCarpeta... carpetes) {
+		List<String> ids = new ArrayList<>();
+		for (CacheCarpeta carpeta : carpetes) {
+			fitxers(carpeta).forEach(f -> ids.add(carpeta.name() + SEPARADOR_ID + f.getFileName()));
+		}
+		return esborrar(ids);
+	}
+
+	/** Fitxers regulars d'una carpeta (cap si no existeix), sense seguir enllaços simbòlics. */
+	private List<Path> fitxers(CacheCarpeta carpeta) {
+		Path dir = resolCarpeta(carpeta);
+		if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+			return Collections.emptyList();
+		}
+		try (Stream<Path> paths = Files.list(dir)) {
+			return paths.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)).
+					collect(Collectors.toList());
+		} catch (IOException | UncheckedIOException ex) {
+			throw new IllegalStateException("No s'ha pogut llegir la carpeta de cache " + dir + ": " + ex.getMessage(), ex);
+		}
+	}
+
 	/** Entrades d'una carpeta: només fitxers regulars, sense seguir enllaços simbòlics. */
 	private List<Entrada> llistar(CacheCarpeta carpeta, long ttlMinuts) {
 		Path dir = resolCarpeta(carpeta);

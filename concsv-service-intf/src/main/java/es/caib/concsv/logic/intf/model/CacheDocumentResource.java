@@ -57,6 +57,53 @@ import java.util.List;
 								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
 								roles = { BaseConfig.ROLE_SUPER },
 								grantedPermissions = { PermissionEnum.READ }
+						)),
+				// Esborren el contingut d'una carpeta de la cache, o de totes. Sense formClass perquè el
+				// botó executi directament, amb confirmació.
+				@ResourceArtifact(
+						type = ResourceArtifactType.ACTION,
+						code = CacheDocumentResource.ACTION_ESBORRAR_CACHE_IMPRIMIBLE_CODE,
+						requiresId = false,
+						accessConstraints = @ResourceAccessConstraint(
+								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
+								roles = { BaseConfig.ROLE_SUPER },
+								grantedPermissions = { PermissionEnum.READ }
+						)),
+				@ResourceArtifact(
+						type = ResourceArtifactType.ACTION,
+						code = CacheDocumentResource.ACTION_ESBORRAR_CACHE_INFO_CODE,
+						requiresId = false,
+						accessConstraints = @ResourceAccessConstraint(
+								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
+								roles = { BaseConfig.ROLE_SUPER },
+								grantedPermissions = { PermissionEnum.READ }
+						)),
+				@ResourceArtifact(
+						type = ResourceArtifactType.ACTION,
+						code = CacheDocumentResource.ACTION_ESBORRAR_CACHE_ORIGINAL_CODE,
+						requiresId = false,
+						accessConstraints = @ResourceAccessConstraint(
+								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
+								roles = { BaseConfig.ROLE_SUPER },
+								grantedPermissions = { PermissionEnum.READ }
+						)),
+				@ResourceArtifact(
+						type = ResourceArtifactType.ACTION,
+						code = CacheDocumentResource.ACTION_ESBORRAR_CACHE_TOTES_CODE,
+						requiresId = false,
+						accessConstraints = @ResourceAccessConstraint(
+								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
+								roles = { BaseConfig.ROLE_SUPER },
+								grantedPermissions = { PermissionEnum.READ }
+						)),
+				@ResourceArtifact(
+						type = ResourceArtifactType.ACTION,
+						code = CacheDocumentResource.ACTION_COMPTAR_CACHE_CODE,
+						requiresId = false,
+						accessConstraints = @ResourceAccessConstraint(
+								type = ResourceAccessConstraint.ResourceAccessConstraintType.ROLE,
+								roles = { BaseConfig.ROLE_SUPER },
+								grantedPermissions = { PermissionEnum.READ }
 						))
 		}
 )
@@ -64,6 +111,11 @@ public class CacheDocumentResource extends BaseResource<String> {
 
 	public static final String FILTER_CODE = "FILTER";
 	public static final String ACTION_ESBORRAR_MASSIU_CODE = "ESBORRAR_MASSIU";
+	public static final String ACTION_ESBORRAR_CACHE_IMPRIMIBLE_CODE = "ESBORRAR_CACHE_IMPRIMIBLE";
+	public static final String ACTION_ESBORRAR_CACHE_INFO_CODE = "ESBORRAR_CACHE_INFO";
+	public static final String ACTION_ESBORRAR_CACHE_ORIGINAL_CODE = "ESBORRAR_CACHE_ORIGINAL";
+	public static final String ACTION_ESBORRAR_CACHE_TOTES_CODE = "ESBORRAR_CACHE_TOTES";
+	public static final String ACTION_COMPTAR_CACHE_CODE = "COMPTAR_CACHE";
 
 	/** Carpeta de la cache on és el fitxer. */
 	private CacheCarpeta carpeta;
@@ -106,7 +158,8 @@ public class CacheDocumentResource extends BaseResource<String> {
 		private static final long serialVersionUID = 1L;
 		private CacheCarpeta carpeta;
 		private String identificador;
-		private Boolean caducat;
+		private Long midaDes;
+		private Long midaFins;
 	}
 
 	/**
@@ -132,6 +185,21 @@ public class CacheDocumentResource extends BaseResource<String> {
 		private static final long serialVersionUID = 1L;
 		private int esborrats;
 		private int errors;
+	}
+
+	/**
+	 * Nombre de fitxers que hi ha a cada carpeta de la cache, i la carpeta de la cache que s'ha
+	 * consultat (per detectar una propietat {@code fitxers} mal configurada).
+	 */
+	@Getter
+	@AllArgsConstructor
+	@NoArgsConstructor
+	public static class ResumCache implements Serializable {
+		private static final long serialVersionUID = 1L;
+		private int info;
+		private int original;
+		private int imprimible;
+		private String ruta;
 	}
 
 }

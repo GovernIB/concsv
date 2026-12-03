@@ -163,26 +163,25 @@ public class CacheDocumentResourceServiceImplTest {
 	}
 
 	@Test
-	public void filtraPerCaducat() throws IOException {
-		fitxer("ORIGINAL", "fresc", 5);
-		fitxer("ORIGINAL", "vell", 60);
+	public void filtraPerRangDeMida() throws IOException {
+		fitxerDeMida("petit", 100);
+		fitxerDeMida("mitja", 2048);
+		fitxerDeMida("gros", 5000);
 
-		assertEquals(Collections.singletonList("ORIGINAL:vell"), ids(cerca(null, "caducat:true", Pageable.unpaged())));
-		assertEquals(Collections.singletonList("ORIGINAL:fresc"), ids(cerca(null, "caducat:false", Pageable.unpaged())));
-		assertEquals(Collections.singletonList("ORIGINAL:fresc"), ids(cerca(null, "caducat!true", Pageable.unpaged())));
-		assertEquals(2, cerca(null, "carpeta:'ORIGINAL' and (caducat:true or caducat:false)", Pageable.unpaged()).getTotalElements());
+		assertEquals(Collections.singletonList("ORIGINAL:mitja"),
+				ids(cerca(null, "(mida>:1024 AND mida<:4096)", Pageable.unpaged())));
+		// Els dos límits hi són inclosos
+		assertEquals(Collections.singletonList("ORIGINAL:mitja"),
+				ids(cerca(null, "mida>:2048 and mida<:2048", Pageable.unpaged())));
+		assertEquals(2, cerca(null, "mida>:2048", Pageable.unpaged()).getTotalElements());
+		assertEquals(1, cerca(null, "mida<:100", Pageable.unpaged()).getTotalElements());
+		assertTrue(cerca(null, "mida>:4096 and mida<:1024", Pageable.unpaged()).getContent().isEmpty());
 	}
 
-	@Test
-	public void ambTtlZeroCapEntradaEsCaducada() throws IOException {
-		ConfigHelper configHelper = Mockito.mock(ConfigHelper.class);
-		Mockito.when(configHelper.getConfig(PropertyConfig.PROP_FITXERS_PATH)).thenReturn(fitxers.toString());
-		Mockito.when(configHelper.getConfig(PropertyConfig.PROP_CACHE_TTL_MINUTS)).thenReturn("0");
-		service = new CacheDocumentResourceServiceImpl(new CacheDocumentHelper(configHelper));
-		fitxer("ORIGINAL", "moltVell", 10_000);
-
-		assertTrue(cerca(null, "caducat:true", Pageable.unpaged()).getContent().isEmpty());
-		assertEquals(1, cerca(null, "caducat:false", Pageable.unpaged()).getTotalElements());
+	private void fitxerDeMida(String nom, int bytes) throws IOException {
+		Path dir = fitxers.resolve("cache").resolve("ORIGINAL");
+		Files.createDirectories(dir);
+		Files.write(dir.resolve(nom), new byte[bytes]);
 	}
 
 	@Test
@@ -256,33 +255,23 @@ public class CacheDocumentResourceServiceImplTest {
 		return r;
 	}
 
-	/** Recurs amb l'expiració a {@code minuts} minuts d'ara (negatiu = ja passada). */
-	private static CacheDocumentResource recursAmbExpiracio(Long minuts) {
-		CacheDocumentResource r = new CacheDocumentResource();
-		r.setExpiracio(minuts != null ? new java.util.Date(System.currentTimeMillis() + minuts * 60_000L) : null);
-		return r;
+	@Test
+	public void elFiltreNumericAdmetLesComparacions() {
+		CacheDocumentResource r = recurs(CacheCarpeta.INFO, "abc", null);
+		r.setMida(10L);
+
+		for (String filtre : new String[] { "mida:10", "mida!9", "mida>9", "mida>:10", "mida<11", "mida <: 10" }) {
+			assertTrue(filtre, CacheDocumentFiltre.parse(filtre).test(r));
+		}
+		for (String filtre : new String[] { "mida:9", "mida>10", "mida<10" }) {
+			assertFalse(filtre, CacheDocumentFiltre.parse(filtre).test(r));
+		}
+		assertFalse(CacheDocumentFiltre.parse("mida>:0").test(recurs(CacheCarpeta.INFO, "abc", null)));
 	}
 
 	@Test
-	public void elFiltreBooleaAdmetIgualIDiferentSenseDistingirMajuscules() {
-		CacheDocumentResource caducat = recursAmbExpiracio(-10L);
-		CacheDocumentResource noCaducat = recursAmbExpiracio(10L);
-		CacheDocumentResource senseExpiracio = recursAmbExpiracio(null);
-
-		assertTrue(CacheDocumentFiltre.parse("caducat:true").test(caducat));
-		assertFalse(CacheDocumentFiltre.parse("caducat:true").test(noCaducat));
-		assertFalse(CacheDocumentFiltre.parse("caducat:true").test(senseExpiracio));
-		assertTrue(CacheDocumentFiltre.parse("caducat:false").test(noCaducat));
-		assertTrue(CacheDocumentFiltre.parse("caducat:false").test(senseExpiracio));
-		assertTrue(CacheDocumentFiltre.parse("caducat!false").test(caducat));
-		// El nom del camp és sensible a majúscules (com a la resta de camps), el valor no.
-		assertTrue(CacheDocumentFiltre.parse("caducat:TRUE").test(caducat));
-		assertTrue(CacheDocumentFiltre.parse("caducat : true").test(caducat));
-	}
-
-	@Test
-	public void elFiltreBooleaRefusaCometesIOperadorsNoAdmesos() {
-		for (String filtre : new String[] { "caducat:'true'", "caducat~true", "caducat:1", "caducat:'SI'" }) {
+	public void elFiltreNumericRefusaValorsIOperadorsNoAdmesos() {
+		for (String filtre : new String[] { "mida:'10'", "mida~10", "mida>abc", "mida>1.5", "mida>99999999999999999999", "carpeta>1" }) {
 			try {
 				CacheDocumentFiltre.parse(filtre);
 				org.junit.Assert.fail("S'esperava un error amb el filtre: " + filtre);
@@ -339,7 +328,7 @@ public class CacheDocumentResourceServiceImplTest {
 	@Test
 	public void elFiltreRefusaTotElQueNoEntén() {
 		for (String filtre : new String[] {
-				"mida>3", "secret:'x'", "carpeta:INFO", "carpeta:", "carpeta", "carpeta:'INFO' AND", "(carpeta:'INFO'",
+				"idioma>3", "secret:'x'", "carpeta:INFO", "carpeta:", "carpeta", "carpeta:'INFO' AND", "(carpeta:'INFO'",
 				"carpeta:'INFO')", "carpeta:'INFO' XOR carpeta:'ORIGINAL'", "carpeta='INFO'", "carpeta is null" }) {
 			try {
 				CacheDocumentFiltre.parse(filtre);

@@ -12,8 +12,7 @@ type ResultatEsborrat = { esborrats?: number; errors?: number };
 
 /**
  * Accions massives del llistat de la cache de documents: esborrar les entrades seleccionades, amb
- * confirmació. Amb el filtre del llistat i "Selecciona-ho tot" fa el mateix que feien els botons d'esborrar
- * una carpeta o tota la cache.
+ * confirmació. Per esborrar carpetes senceres hi ha els botons de CacheDocumentBotons.
  */
 export const useCacheDocumentAccions = (refresh: () => void): { accionsMassives: MassiveActionProps[] } => {
     const { t } = useTranslation();

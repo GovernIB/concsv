@@ -327,4 +327,41 @@ public class CacheDocumentHelperTest {
 		helper.llistar();
 	}
 
+	@Test
+	public void resumComptaElsFitxersDeCadaCarpeta() throws IOException {
+		fitxer("INFO", "CSV_a");
+		fitxer("INFO", "UUID_b");
+		fitxer("IMPRIMIBLE", "a_CA");
+
+		CacheDocumentResource.ResumCache resum = helper.resum();
+
+		assertEquals(2, resum.getInfo());
+		assertEquals(0, resum.getOriginal());
+		assertEquals(1, resum.getImprimible());
+	}
+
+	@Test
+	public void esborrarCarpetesNomesEsborraLesIndicadesIMantéLaCarpeta() throws IOException {
+		Path info = fitxer("INFO", "CSV_a");
+		Path original = fitxer("ORIGINAL", "a");
+
+		CacheDocumentResource.ResultatEsborrat resultat = helper.esborrarCarpetes(CacheCarpeta.INFO);
+
+		assertEquals(1, resultat.getEsborrats());
+		assertEquals(0, resultat.getErrors());
+		assertFalse(Files.exists(info));
+		assertTrue(Files.isDirectory(info.getParent()));
+		assertTrue(Files.exists(original));
+	}
+
+	@Test
+	public void esborrarTotesLesCarpetes() throws IOException {
+		fitxer("INFO", "CSV_a");
+		fitxer("ORIGINAL", "a");
+		fitxer("IMPRIMIBLE", "a_CA");
+
+		assertEquals(3, helper.esborrarCarpetes(CacheCarpeta.values()).getEsborrats());
+		assertTrue(helper.llistar().isEmpty());
+	}
+
 }

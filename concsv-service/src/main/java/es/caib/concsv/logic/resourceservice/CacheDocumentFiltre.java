@@ -3,12 +3,12 @@ package es.caib.concsv.logic.resourceservice;
 import es.caib.concsv.logic.intf.model.CacheDocumentResource;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,18 +20,18 @@ import java.util.regex.Pattern;
  * s'admet el que fa servir la pantalla: les condicions {@code camp:'valor'} (igual),
  * {@code camp!'valor'} (diferent) i {@code camp~'%valor%'} (conté, amb {@code %} de comodí) sobre
  * els camps {@code carpeta}, {@code identificador}, {@code tipusIdentificador} i {@code idioma};
- * i {@code caducat:true}/{@code caducat:false} (igual, sense cometes, com envia el client per a un
- * camp booleà) sobre el camp calculat {@code caducat} ({@code expiracio} ja ha passat; un document
- * sense expiració no és mai caducat). Les condicions es combinen amb {@code AND}, {@code OR} i
- * parèntesis. Les comparacions de text no distingeixen majúscules. Qualsevol altra cosa és un
- * error, perquè ignorar un filtre mostraria (i deixaria esborrar) més del que l'usuari ha demanat.
+ * i {@code mida>:1024}/{@code mida<:2048} (també {@code >}, {@code <}, {@code :} i {@code !}, amb un
+ * nombre enter de bytes sense cometes) sobre el camp numèric {@code mida}. Les condicions es combinen
+ * amb {@code AND}, {@code OR} i parèntesis. Les comparacions de text no distingeixen majúscules.
+ * Qualsevol altra cosa és un error, perquè ignorar un filtre mostraria (i deixaria esborrar) més del
+ * que l'usuari ha demanat.
  *
  * @author Límit Tecnologies
  */
 final class CacheDocumentFiltre {
 
 	private static final Pattern TOKEN = Pattern.compile(
-			"\\s*(?:(?<str>'(?:[^'\\\\]|\\\\.)*')|(?<op>[:!~()])|(?<id>[A-Za-z_][A-Za-z0-9_]*))");
+			"\\s*(?:(?<str>'(?:[^'\\\\]|\\\\.)*')|(?<op>>:|<:|[:!~()<>])|(?<id>[A-Za-z_][A-Za-z0-9_]*)|(?<num>[0-9]+))");
 
 	private CacheDocumentFiltre() {}
 
@@ -44,16 +44,10 @@ final class CacheDocumentFiltre {
 		CAMPS.put("idioma", CacheDocumentResource::getIdioma);
 	}
 
-	/** Camps booleans calculats (no són cap propietat del recurs) i com s'avaluen. */
-	private static final Map<String, Predicate<CacheDocumentResource>> CAMPS_BOOLEANS = new HashMap<>();
+	/** Camps numèrics filtrables i com es llegeixen del recurs. */
+	private static final Map<String, Function<CacheDocumentResource, Long>> CAMPS_NUMERICS = new HashMap<>();
 	static {
-		CAMPS_BOOLEANS.put("caducat", CacheDocumentFiltre::esCaducat);
-	}
-
-	/** Un document sense data d'expiració (TTL a 0) no caduca mai. */
-	private static boolean esCaducat(CacheDocumentResource resource) {
-		Date expiracio = resource.getExpiracio();
-		return expiracio != null && expiracio.before(new Date());
+		CAMPS_NUMERICS.put("mida", CacheDocumentResource::getMida);
 	}
 
 	/**
@@ -142,8 +136,8 @@ final class CacheDocumentFiltre {
 			String camp = tokens.get(pos++);
 			String operador = tokens.get(pos++);
 			String valor = tokens.get(pos++);
-			if (CAMPS_BOOLEANS.containsKey(camp)) {
-				return termeBoolea(camp, operador, valor);
+			if (CAMPS_NUMERICS.containsKey(camp)) {
+				return termeNumeric(camp, operador, valor);
 			}
 			Function<CacheDocumentResource, String> lector = CAMPS.get(camp);
 			if (lector == null) {
@@ -166,23 +160,39 @@ final class CacheDocumentFiltre {
 			}
 		}
 
-		/** {@code camp:true}/{@code camp:false} (igual) i {@code camp!true}/{@code camp!false} (diferent). */
-		private Predicate<CacheDocumentResource> termeBoolea(String camp, String operador, String valor) {
-			boolean esperat;
-			if ("true".equalsIgnoreCase(valor)) {
-				esperat = true;
-			} else if ("false".equalsIgnoreCase(valor)) {
-				esperat = false;
-			} else {
-				throw error("el valor de '" + camp + "' ha de ser true o false, sense cometes");
+		/** Comparació d'un camp numèric amb un enter sense cometes. Un recurs sense valor no la compleix. */
+		private Predicate<CacheDocumentResource> termeNumeric(String camp, String operador, String valor) {
+			long esperat;
+			try {
+				esperat = Long.parseLong(valor);
+			} catch (NumberFormatException ex) {
+				throw error("el valor de '" + camp + "' ha de ser un nombre enter, sense cometes");
 			}
-			if ("!".equals(operador)) {
-				esperat = !esperat;
-			} else if (!":".equals(operador)) {
+			IntPredicate compleix;
+			switch (operador) {
+			case ":":
+				compleix = c -> c == 0;
+				break;
+			case "!":
+				compleix = c -> c != 0;
+				break;
+			case ">":
+				compleix = c -> c > 0;
+				break;
+			case ">:":
+				compleix = c -> c >= 0;
+				break;
+			case "<":
+				compleix = c -> c < 0;
+				break;
+			case "<:":
+				compleix = c -> c <= 0;
+				break;
+			default:
 				throw error("operador no admès per '" + camp + "' ('" + operador + "')");
 			}
-			Predicate<CacheDocumentResource> comprovacio = CAMPS_BOOLEANS.get(camp);
-			return esperat ? comprovacio : comprovacio.negate();
+			Function<CacheDocumentResource, Long> lector = CAMPS_NUMERICS.get(camp);
+			return r -> lector.apply(r) != null && compleix.test(Long.compare(lector.apply(r), esperat));
 		}
 
 		/** Patró d'un valor amb {@code %} com a comodí. */

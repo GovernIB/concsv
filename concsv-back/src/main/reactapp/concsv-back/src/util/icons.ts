@@ -19,6 +19,7 @@ export const icons = {
     cacheDocument: 'cached',
     execucioMassiva: 'list_alt',
     accessibilitat: 'accessibility',
+    mapaWeb: 'map',
     configuracio: 'settings',
     monitoritzacio: 'monitor',
 

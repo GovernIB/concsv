@@ -10,6 +10,7 @@ import DocumentExclosGrid from './pages/documentExclos/DocumentExclosGrid';
 import Propietats from './pages/propietats/Propietats';
 import CacheDocument from './pages/cacheDocument/CacheDocument';
 import Accesibilitat from './pages/Accesibilitat';
+import Sitemap from './pages/Sitemap';
 import IntegracioGrid from './pages/integracio/IntegracioGrid';
 import ExecucioMassivaGrid from './pages/execucioMassiva/ExecucioMassivaGrid';
 
@@ -106,6 +107,11 @@ export const router = createBrowserRouter(
                             handle: { titol: 'page.execucionsMassives.grid.title' },
                         },
                     ],
+                },
+                {
+                    path: 'sitemap',
+                    element: <Sitemap />,
+                    handle: { titol: 'page.sitemap.title' },
                 },
                 {
                     path: 'accessibilitat',

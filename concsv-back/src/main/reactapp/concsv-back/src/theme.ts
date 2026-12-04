@@ -475,6 +475,20 @@ export const lightTheme = createTheme({
     },
 });
 
+const linkOverrides = (color: string) => ({
+    styleOverrides: {
+        root: {
+            variants: [
+                {
+                    props: { color: 'primary' as const },
+                    style: { color, '--Link-underlineColor': alpha(color, 0.4) },
+                },
+            ],
+        },
+    },
+});
+
+const DARK_LINK_COLOR = '#c29ec5';
 const DARK_PRIMARY_MAIN = CONCSV_PRIMARY_MAIN;
 const DARK_PRIMARY_LIGHT = CONCSV_PRIMARY_LIGHT;
 const DARK_PRIMARY_CONTRAST_TEXT = '#ffffff';
@@ -518,6 +532,7 @@ export const darkTheme = createTheme({
                 root: { '&.Mui-disabled': { color: DARK_TEXT_SECONDARY } },
             },
         },
+        MuiLink: linkOverrides(DARK_LINK_COLOR),
         MuiOutlinedInput: {
             styleOverrides: {
                 root: {
@@ -599,6 +614,7 @@ export const darkTheme = createTheme({
     },
 });
 
+const DRACULA_LINK_COLOR = '#d8c1da';
 const DRACULA_PRIMARY_LIGHT = CONCSV_PRIMARY_LIGHT;
 const DRACULA_PRIMARY_MAIN = CONCSV_PRIMARY_MAIN;
 const DRACULA_PRIMARY_CONTRAST_TEXT = '#ffffff';
@@ -652,6 +668,7 @@ export const draculaTheme = createTheme({
                 root: { '&.Mui-disabled': { color: DRACULA_TEXT_SECONDARY } },
             },
         },
+        MuiLink: linkOverrides(DRACULA_LINK_COLOR),
         MuiOutlinedInput: {
             styleOverrides: {
                 root: {

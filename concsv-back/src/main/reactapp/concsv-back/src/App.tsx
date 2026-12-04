@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router-dom';
 import { useTheme } from '@mui/material/styles';
 import { envVar, ResourceApiProvider } from 'reactlib';
@@ -12,9 +11,7 @@ import { UserPreferencesProvider, useUserPreferences } from './components/UserPr
 import { TemaProvider } from './components/TemaProvider';
 import { ConcsvProvider } from './components/ConcsvProvider';
 import { ConcsvAuthProvider } from './components/ConcsvAuthProvider';
-import { useConcsvContext } from './components/ConcsvContext';
-import { filtrarEntradesMenu, type MenuEntryAmbPantalla } from './util/pantalles';
-import { icons } from './util/icons';
+import { useMenuEntries } from './hooks/useMenuEntries';
 import {
     APPBAR_PADDING_LEFT,
     FOOTER_HEIGHT,
@@ -62,47 +59,10 @@ const version = import.meta.env.VITE_APP_VERSION ?? '0.0.0';
 // del menú, i LOGO_BOX_LEFT és on comença la caixa del logo amb aquest padding.
 
 const InnerApp: React.FC = () => {
-    const { t } = useTranslation();
     const theme = useTheme();
     const mode = theme.palette.mode;
 
-    const { currentRole } = useConcsvContext();
-    // La pantalla de cada entrada determina a quins rols es mostra (veure PANTALLA_ROLS a
-    // util/pantalles.ts): el menú i les guardes de ruta surten de la mateixa declaració.
-    const menuEntries: MenuEntryAmbPantalla[] = [
-        { id: 'home', title: t('app.menu.home'), to: 'home', icon: icons.inici, pantalla: 'home' },
-        { id: 'entitats', title: t('app.menu.entitats'), to: 'entitat', icon: icons.entitat, pantalla: 'entitat' },
-        { id: 'avisos', title: t('app.menu.avisos'), to: 'avis', icon: icons.avis, pantalla: 'avis' },
-        {
-            id: 'documentsExclosos',
-            title: t('app.menu.documentsExclosos'),
-            to: 'documentExclos',
-            icon: icons.documentExclos,
-            pantalla: 'documentExclos',
-        },
-        { id: 'propietats', title: t('app.menu.propietats'), to: 'propietat', icon: icons.propietat, pantalla: 'propietat' },
-        {
-            id: 'integracions',
-            title: t('app.menu.integracions'),
-            to: 'integracio',
-            icon: icons.integracio,
-            pantalla: 'integracio',
-        },
-        {
-            id: 'cacheDocuments',
-            title: t('app.menu.cacheDocuments'),
-            to: 'cacheDocument',
-            icon: icons.cacheDocument,
-            pantalla: 'cacheDocument',
-        },
-        {
-            id: 'execucionsMassives',
-            title: t('app.menu.execucionsMassives'),
-            to: 'execucioMassiva',
-            icon: icons.execucioMassiva,
-            pantalla: 'execucioMassiva',
-        },
-    ];
+    const menuEntries = useMenuEntries();
 
     const bgColor = mode === 'light' ? theme.palette.background.paper : undefined;
     const textColor = bgColor ? theme.palette.getContrastText(bgColor) : undefined;
@@ -145,7 +105,7 @@ const InnerApp: React.FC = () => {
                 />
             }
             version={version}
-            menuEntries={filtrarEntradesMenu(menuEntries, currentRole)}
+            menuEntries={menuEntries}
             menuAppearance={estilMenu}
             appbarBackgroundColor={bgColor}
             // El botó de menú duu ml -12, així que amb APPBAR_PADDING_LEFT queda centrat a la

@@ -40,6 +40,7 @@ const translationCa = {
         },
         footer: {
             accessibilitat: 'Accessibilitat',
+            sitemap: 'Mapa del lloc',
         },
         menu: {
             home: 'Inici',
@@ -58,6 +59,10 @@ const translationCa = {
         },
         notFound: {
             message: 'Pàgina no trobada',
+        },
+        sitemap: {
+            title: 'Mapa del lloc',
+            subtitle: "Accés directe a totes les seccions principals de l'aplicació.",
         },
         accesibilitat: {
             title: "Declaració d'Accessibilitat",
